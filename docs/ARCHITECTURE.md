@@ -89,6 +89,21 @@ with the hidden approved answer by content-word F1. A Yes/No mismatch is always 
 longer one counts as a match, and declined questions count as flagged. The run also lists questions the library
 answers in more than one way (`KnowledgeBase.conflicts`). Results go to `generated/evaluation.csv`.
 
+Results on the sample library with the offline writer:
+
+| | |
+| --- | --- |
+| Questions asked | 80 |
+| Flagged for a person | 61 (76%) |
+| Answered | 19, of which 6 agreed with the hidden approved answer |
+| Conflicts found in the library | 1 ("How many people do you employ?" is answered 85 and "> 50") |
+
+Most questions are flagged because the fictional library rarely asks the same thing in two questionnaires, so hiding
+one questionnaire usually hides the only answer. Most misses come from the offline writer reusing the closest answer
+on a different topic (a privacy policy answer for an information security policy question), which is the judgement
+the Claude writer is there to make. The work version scored 83% answered on the same kind of test, with a model as
+the grader.
+
 ## UI (`app.py`, `ui.py`)
 
 Gradio Blocks with two views. `ui.py` turns results into HTML (summary chips, review cards, the sources panel) as pure
