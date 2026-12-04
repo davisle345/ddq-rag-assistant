@@ -1,0 +1,17 @@
+# Let git decide text vs binary, and store text files with plain "LF" line endings in the repo.
+* text=auto
+
+# Windows scripts keep Windows line endings when checked out
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Linux server files must always stay LF, even if checked out on Windows (CRLF breaks systemd and nginx files)
+*.service text eol=lf
+*.conf text eol=lf
+*.cfg text eol=lf
+*.sh text eol=lf
+
+# Never touch these
+*.png binary
+*.pdf binary
+*.woff2 binary

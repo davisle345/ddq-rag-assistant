@@ -1,0 +1,261 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif">
+  <!-- Animated walkthrough of the Document Scanner, drawn from a real offline run on the sample questionnaire.
+       One 14 s loop: upload, click, progress, results, scroll through the review cards. -->
+  <defs>
+    <linearGradient id="go" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2cc8b6"/>
+      <stop offset="1" stop-color="#2f7de1"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2cc8b6"/>
+      <stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.25" cy="0" r="0.6">
+      <stop offset="0" stop-color="#2cc8b6" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#2cc8b6" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="cards">
+      <rect x="420" y="244" width="748" height="440"/>
+    </clipPath>
+  </defs>
+
+  <!-- page -->
+  <rect width="1200" height="700" fill="#0b111d"/>
+  <rect width="1200" height="320" fill="url(#glow)"/>
+
+  <!-- top bar -->
+  <rect x="32" y="18" width="24" height="24" rx="7" fill="url(#mark)"/>
+  <path d="M38 30.5l4 4 8-8.5" fill="none" stroke="#06231f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="66" y="36" font-size="17" font-weight="700" fill="#e6edf6">DDQ <tspan fill="#2cc8b6">RAG</tspan></text>
+  <line x1="140" y1="22" x2="140" y2="40" stroke="#263247"/>
+  <text x="152" y="35" font-size="13" fill="#96a3b8">for Acme Analytics</text>
+  <text x="352" y="35" text-anchor="middle" font-size="14" font-weight="500" fill="#96a3b8">Chat</text>
+  <rect x="392" y="14" width="158" height="32" rx="10" fill="#111a2b" stroke="#263247"/>
+  <text x="471" y="35" text-anchor="middle" font-size="14" font-weight="500" fill="#e6edf6">Document Scanner</text>
+  <text x="900" y="35" text-anchor="end" font-size="12.5" fill="#96a3b8"><tspan font-weight="700" fill="#e6edf6">80</tspan> approved answers</text>
+  <text x="1010" y="35" text-anchor="end" font-size="12.5" fill="#96a3b8">latest Oct 2026</text>
+  <rect x="1026" y="19" width="142" height="24" rx="12" fill="#2cc8b6" fill-opacity="0.14"/>
+  <text x="1097" y="35" text-anchor="middle" font-size="12" font-weight="600" fill="#2cc8b6">Offline mode</text>
+  <line x1="32" y1="60" x2="1168" y2="60" stroke="#1c2738"/>
+
+  <!-- ===================== left column ===================== -->
+  <text x="32" y="108" font-size="24" font-weight="700" fill="#e6edf6" letter-spacing="-0.5">Fill a whole questionnaire</text>
+  <text x="32" y="136" font-size="13" fill="#96a3b8">Upload it as the requester sent it. Every question is</text>
+  <text x="32" y="155" font-size="13" fill="#96a3b8">answered from approved answers and written into the file.</text>
+
+  <!-- upload box -->
+  <rect x="32" y="176" width="360" height="86" rx="14" fill="#111a2b" stroke="#2a3850" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <g>
+    <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="1;1;0;0;1" keyTimes="0;0.04;0.06;0.95;1"/>
+    <path d="M212 196v14m-6-8l6-6 6 6M202 216h20" fill="none" stroke="#2cc8b6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="212" y="242" text-anchor="middle" font-size="13" fill="#96a3b8">Drop a Word, Excel or PDF file here</text>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.045;0.065;0.95;1"/>
+    <rect x="48" y="198" width="328" height="42" rx="10" fill="#18243a"/>
+    <path d="M62 207h11l5 5v18h-16z" fill="none" stroke="#2f7de1" stroke-width="1.6" stroke-linejoin="round"/>
+    <text x="88" y="224" font-size="13" fill="#e6edf6">Example Capital - Vendor Due&#8230;.docx</text>
+    <text x="364" y="224" text-anchor="end" font-size="12" fill="#5b9cf0">36.8 KB</text>
+  </g>
+
+  <!-- answer style -->
+  <text x="32" y="292" font-size="12.5" font-weight="600" fill="#96a3b8">Answer style</text>
+  <rect x="32" y="304" width="96" height="34" rx="17" fill="#111a2b" stroke="#2cc8b6"/>
+  <rect x="46" y="313" width="16" height="16" rx="4" fill="#2cc8b6"/>
+  <path d="M50 321l3 3 5-6" fill="none" stroke="#06231f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="70" y="326" font-size="13.5" fill="#e6edf6">Bold</text>
+  <rect x="138" y="304" width="112" height="34" rx="17" fill="#111a2b" stroke="#263247"/>
+  <rect x="152" y="313" width="16" height="16" rx="4" fill="#18243a" stroke="#2a3850"/>
+  <text x="176" y="326" font-size="13.5" fill="#c9d3e1">Blue text</text>
+
+  <!-- button -->
+  <rect x="32" y="356" width="360" height="48" rx="12" fill="url(#go)"/>
+  <text x="212" y="386" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Fill questionnaire</text>
+  <rect x="32" y="356" width="360" height="48" rx="12" fill="#ffffff" opacity="0">
+    <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;0.22;0;0" keyTimes="0;0.114;0.122;0.14;1"/>
+  </rect>
+
+  <!-- progress -->
+  <g opacity="0">
+    <animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.143;0.364"/>
+    <rect x="82" y="448" width="260" height="4" rx="2" fill="#18243a"/>
+    <rect x="82" y="448" width="0" height="4" rx="2" fill="#2cc8b6">
+      <animate attributeName="width" dur="14s" repeatCount="indefinite" values="0;0;260;260" keyTimes="0;0.143;0.357;1"/>
+    </rect>
+  </g>
+  <g font-size="13" fill="#96a3b8" text-anchor="middle">
+    <text x="212" y="436" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.143;0.186"/>Reading the document</text>
+    <text x="212" y="436" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.186;0.243"/>Answered 5 of 16 questions</text>
+    <text x="212" y="436" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.243;0.3"/>Answered 11 of 16 questions</text>
+    <text x="212" y="436" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.3;0.336"/>Answered 16 of 16 questions</text>
+    <text x="212" y="436" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.336;0.364"/>Writing the answers into the document</text>
+    <text x="212" y="436" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.364;0.95"/>Done in 8 seconds &#183; 9 to review</text>
+  </g>
+
+  <!-- three steps (shown before processing) -->
+  <g>
+    <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="1;1;0;0;1" keyTimes="0;0.143;0.16;0.95;1"/>
+    <rect x="32" y="470" width="360" height="132" rx="14" fill="#111a2b" stroke="#1f2b3e"/>
+    <line x1="32" y1="514" x2="392" y2="514" stroke="#1f2b3e"/>
+    <line x1="32" y1="558" x2="392" y2="558" stroke="#1f2b3e"/>
+    <g font-size="11" font-weight="700" fill="#2cc8b6" text-anchor="middle">
+      <circle cx="58" cy="492" r="11" fill="#18243a"/><text x="58" y="496">1</text>
+      <circle cx="58" cy="536" r="11" fill="#18243a"/><text x="58" y="540">2</text>
+      <circle cx="58" cy="580" r="11" fill="#18243a"/><text x="58" y="584">3</text>
+    </g>
+    <g font-size="13" fill="#96a3b8">
+      <text x="80" y="497"><tspan font-weight="700" fill="#e6edf6">Upload</tspan> a Word, Excel or PDF questionnaire</text>
+      <text x="80" y="541"><tspan font-weight="700" fill="#e6edf6">Answers</tspan> come from approved past answers</text>
+      <text x="80" y="585"><tspan font-weight="700" fill="#e6edf6">Review</tspan> only the flagged ones, then download</text>
+    </g>
+  </g>
+
+  <!-- ===================== right column ===================== -->
+  <!-- placeholder before results -->
+  <g>
+    <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="1;1;0;0;1" keyTimes="0;0.357;0.375;0.95;1"/>
+    <rect x="420" y="80" width="748" height="604" rx="14" fill="none" stroke="#1f2b3e" stroke-width="1.5" stroke-dasharray="6 6"/>
+    <text x="794" y="374" text-anchor="middle" font-size="14" fill="#5f6d82">The filled file, a review list and the evidence</text>
+    <text x="794" y="396" text-anchor="middle" font-size="14" fill="#5f6d82">behind every answer appear here</text>
+  </g>
+
+  <!-- downloads -->
+  <g opacity="0">
+    <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.371;0.393;0.95;1"/>
+    <rect x="420" y="80" width="262" height="44" rx="12" fill="url(#go)"/>
+    <path d="M444 92v12m0 0l-5-5m5 5l5-5M437 110h14" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="462" y="107" font-size="14" font-weight="700" fill="#ffffff">Download completed Word file</text>
+    <rect x="694" y="80" width="244" height="44" rx="12" fill="#111a2b" stroke="#263247"/>
+    <path d="M716 92v12m0 0l-5-5m5 5l5-5M709 110h14" fill="none" stroke="#c9d3e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="734" y="107" font-size="14" font-weight="600" fill="#e6edf6">Download review sheet (.csv)</text>
+  </g>
+
+  <!-- summary chips -->
+  <g opacity="0" font-size="13">
+    <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.393;0.414;0.95;1"/>
+    <rect x="420" y="140" width="120" height="30" rx="15" fill="#111a2b" stroke="#263247"/>
+    <text x="480" y="160" text-anchor="middle" fill="#96a3b8"><tspan font-weight="700" fill="#e6edf6">20</tspan> questions</text>
+    <rect x="550" y="140" width="116" height="30" rx="15" fill="#111a2b" stroke="#3fd49a" stroke-opacity="0.5"/>
+    <text x="608" y="160" text-anchor="middle" fill="#96a3b8"><tspan font-weight="700" fill="#e6edf6">17</tspan> answered</text>
+    <rect x="676" y="140" width="150" height="30" rx="15" fill="#111a2b" stroke="#f5b942" stroke-opacity="0.6"/>
+    <text x="751" y="160" text-anchor="middle" fill="#96a3b8"><tspan font-weight="700" fill="#e6edf6">6</tspan> to double-check</text>
+    <rect x="836" y="140" width="142" height="30" rx="15" fill="#111a2b" stroke="#ff7b7b" stroke-opacity="0.6"/>
+    <text x="907" y="160" text-anchor="middle" fill="#96a3b8"><tspan font-weight="700" fill="#e6edf6">3</tspan> need a person</text>
+    <text x="1168" y="160" text-anchor="end" font-size="12.5" fill="#96a3b8">Word &#183; 8s &#183; 9 to review</text>
+  </g>
+
+  <!-- filters -->
+  <g opacity="0">
+    <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.414;0.436;0.95;1"/>
+    <rect x="420" y="186" width="300" height="40" rx="12" fill="#18243a" stroke="#263247"/>
+    <rect x="424" y="190" width="156" height="32" rx="9" fill="#111a2b"/>
+    <text x="502" y="211" text-anchor="middle" font-size="13.5" font-weight="500" fill="#e6edf6">Needs attention (9)</text>
+    <text x="650" y="211" text-anchor="middle" font-size="13.5" fill="#96a3b8">All answers (20)</text>
+    <rect x="732" y="186" width="436" height="40" rx="12" fill="#111a2b" stroke="#263247"/>
+    <circle cx="755" cy="204" r="5.5" fill="none" stroke="#96a3b8" stroke-width="1.8"/>
+    <path d="M759 208l4 4" stroke="#96a3b8" stroke-width="1.8" stroke-linecap="round"/>
+    <text x="774" y="211" font-size="13.5" fill="#5f6d82">Search questions and answers</text>
+  </g>
+
+  <!-- review cards (scroll inside the list) -->
+  <g clip-path="url(#cards)">
+    <g>
+      <animateTransform attributeName="transform" type="translate" dur="14s" repeatCount="indefinite"
+        values="0 0; 0 0; 0 -320; 0 -320; 0 0" keyTimes="0;0.6;0.76;0.95;1"
+        calcMode="spline" keySplines="0 0 1 1; 0.45 0 0.2 1; 0 0 1 1; 0.45 0 0.2 1"/>
+
+      <!-- card 1 -->
+      <g opacity="0">
+        <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.436;0.46;0.95;1"/>
+        <rect x="420" y="244" width="748" height="140" rx="14" fill="#f5b942"/>
+        <rect x="420" y="247" width="748" height="137" rx="13" fill="#111a2b"/>
+        <text x="440" y="272" font-size="12.5" font-weight="600" fill="#96a3b8">Table 1, row 1 &#183; Section A. Company profile</text>
+        <rect x="998" y="257" width="150" height="22" rx="11" fill="#f5b942" fill-opacity="0.16"/>
+        <text x="1073" y="272" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f5b942">Medium confidence</text>
+        <text x="440" y="298" font-size="14" fill="#96a3b8">Legal name of the company:</text>
+        <text x="440" y="324" font-size="15.5" font-weight="600" fill="#e6edf6">Acme Analytics, Inc.</text>
+        <line x1="440" y1="338" x2="1148" y2="338" stroke="#263247" stroke-dasharray="3 3"/>
+        <text x="440" y="358" font-size="12.5" font-weight="600" fill="#e6edf6">Question match</text>
+        <text x="560" y="358" font-size="12.5" fill="#96a3b8"><tspan font-weight="700" fill="#2cc8b6">75%</tspan> similar to the closest past question</text>
+        <text x="440" y="376" font-size="12.5" font-weight="600" fill="#e6edf6">Source</text>
+        <text x="560" y="376" font-size="12.5" fill="#96a3b8">Northwind Capital Management LP, Apr 2025 <tspan fill="#f5b942">&#183; 20 months ago (check it is still true)</tspan></text>
+      </g>
+
+      <!-- card 2 -->
+      <g opacity="0">
+        <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.46;0.484;0.95;1"/>
+        <rect x="420" y="396" width="748" height="140" rx="14" fill="#f5b942"/>
+        <rect x="420" y="399" width="748" height="137" rx="13" fill="#111a2b"/>
+        <text x="440" y="424" font-size="12.5" font-weight="600" fill="#96a3b8">Table 1, row 4 &#183; Section A. Company profile</text>
+        <rect x="998" y="409" width="150" height="22" rx="11" fill="#f5b942" fill-opacity="0.16"/>
+        <text x="1073" y="424" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f5b942">Medium confidence</text>
+        <text x="440" y="450" font-size="14" fill="#96a3b8">Approximately how many employees does the company have?</text>
+        <text x="440" y="476" font-size="15.5" font-weight="600" fill="#e6edf6">85</text>
+        <line x1="440" y1="490" x2="1148" y2="490" stroke="#263247" stroke-dasharray="3 3"/>
+        <text x="440" y="510" font-size="12.5" font-weight="600" fill="#e6edf6">Question match</text>
+        <text x="560" y="510" font-size="12.5" fill="#96a3b8"><tspan font-weight="700" fill="#2cc8b6">73%</tspan> similar to the closest past question</text>
+        <text x="440" y="528" font-size="12.5" font-weight="600" fill="#e6edf6">Source</text>
+        <text x="560" y="528" font-size="12.5" fill="#96a3b8">Granite Peak Advisors LP, Sep 2026 &#183; 3 months ago</text>
+      </g>
+
+      <!-- card 3 -->
+      <g opacity="0">
+        <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.484;0.508;0.95;1"/>
+        <rect x="420" y="548" width="748" height="160" rx="14" fill="#f5b942"/>
+        <rect x="420" y="551" width="748" height="157" rx="13" fill="#111a2b"/>
+        <text x="440" y="576" font-size="12.5" font-weight="600" fill="#96a3b8">Table 2, row 3 &#183; Section B. Information security</text>
+        <rect x="998" y="561" width="150" height="22" rx="11" fill="#f5b942" fill-opacity="0.16"/>
+        <text x="1073" y="576" text-anchor="middle" font-size="11.5" font-weight="700" fill="#f5b942">Medium confidence</text>
+        <text x="440" y="602" font-size="14" fill="#96a3b8">Does your organization maintain a formal information security policy?</text>
+        <text x="440" y="628" font-size="14.5" font-weight="600" fill="#e6edf6">Yes, we maintain a formal Information Security Policy that is reviewed and approved</text>
+        <text x="440" y="648" font-size="14.5" font-weight="600" fill="#e6edf6">by management at least annually. It covers access control, encryption and&#8230;</text>
+        <line x1="440" y1="662" x2="1148" y2="662" stroke="#263247" stroke-dasharray="3 3"/>
+        <text x="440" y="682" font-size="12.5" font-weight="600" fill="#e6edf6">Question match</text>
+        <text x="560" y="682" font-size="12.5" fill="#96a3b8"><tspan font-weight="700" fill="#2cc8b6">77%</tspan> similar to the closest past question</text>
+        <text x="440" y="700" font-size="12.5" font-weight="600" fill="#e6edf6">Source</text>
+        <text x="560" y="700" font-size="12.5" fill="#96a3b8">Cedar Grove Partners LP, Jan 2026 &#183; 11 months ago</text>
+      </g>
+
+      <!-- card 4 -->
+      <g opacity="0">
+        <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.508;0.53;0.95;1"/>
+        <rect x="420" y="720" width="748" height="140" rx="14" fill="#ff7b7b"/>
+        <rect x="420" y="723" width="748" height="137" rx="13" fill="#111a2b"/>
+        <text x="440" y="748" font-size="12.5" font-weight="600" fill="#96a3b8">Table 2, row 13 &#183; Section B. Information security</text>
+        <rect x="1008" y="733" width="140" height="22" rx="11" fill="#ff7b7b" fill-opacity="0.14"/>
+        <text x="1078" y="748" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ff7b7b">Needs an answer</text>
+        <text x="440" y="774" font-size="14" fill="#96a3b8">Are your fees fixed for the full term of a multi-year contract?</text>
+        <text x="440" y="800" font-size="14.5" fill="#ff7b7b">No approved answer covers this. Marked REVIEW in the document.</text>
+        <line x1="440" y1="814" x2="1148" y2="814" stroke="#263247" stroke-dasharray="3 3"/>
+        <text x="440" y="834" font-size="12.5" font-weight="600" fill="#e6edf6">Question match</text>
+        <text x="560" y="834" font-size="12.5" fill="#96a3b8"><tspan font-weight="700" fill="#2cc8b6">35%</tspan> similar to the closest past question</text>
+        <text x="440" y="852" font-size="12.5" font-weight="600" fill="#e6edf6">Note</text>
+        <text x="560" y="852" font-size="12.5" fill="#96a3b8">No approved answer covers this question</text>
+      </g>
+
+      <!-- card 5 -->
+      <g opacity="0">
+        <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.53;0.552;0.95;1"/>
+        <rect x="420" y="872" width="748" height="120" rx="14" fill="#ff7b7b"/>
+        <rect x="420" y="875" width="748" height="117" rx="13" fill="#111a2b"/>
+        <text x="440" y="900" font-size="12.5" font-weight="600" fill="#96a3b8">Table 3, row 2 &#183; Section C. Sign-off</text>
+        <rect x="1004" y="885" width="144" height="22" rx="11" fill="#ff7b7b" fill-opacity="0.14"/>
+        <text x="1076" y="900" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ff7b7b">Signature needed</text>
+        <text x="440" y="926" font-size="14" fill="#96a3b8">Signature:</text>
+        <text x="440" y="952" font-size="14.5" fill="#96a3b8">Left for the person signing. Marked REVIEW in the document.</text>
+        <line x1="440" y1="966" x2="1148" y2="966" stroke="#263247" stroke-dasharray="3 3"/>
+        <text x="440" y="984" font-size="12.5" font-weight="600" fill="#e6edf6">Note</text>
+        <text x="560" y="984" font-size="12.5" fill="#96a3b8">A signature is never filled in automatically</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- pointer: moves to the button and clicks -->
+  <g opacity="0">
+    <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.06;0.075;0.15;0.17;1"/>
+    <animateTransform attributeName="transform" type="translate" dur="14s" repeatCount="indefinite"
+      values="300 600; 300 600; 236 378; 236 378" keyTimes="0;0.07;0.11;1"
+      calcMode="spline" keySplines="0 0 1 1; 0.4 0 0.2 1; 0 0 1 1"/>
+    <path d="M0 0v18l4.5-4.2 3.2 7 3.1-1.4-3.1-6.9h6.2z" fill="#ffffff" stroke="#0b111d" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+</svg>

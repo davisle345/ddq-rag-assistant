@@ -1,0 +1,27 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      # The tests use a small built-in embedder and the offline writer, so they need neither PyTorch nor AWS.
+      # Install only the packages they import, at the versions pinned in requirements.txt.
+      - name: Install test dependencies
+        run: |
+          grep -E '^(numpy|rank-bm25|python-dotenv|python-docx|openpyxl|pdfplumber)==' requirements.txt \
+            | sed 's/ *#.*//' > ci-requirements.txt
+          python -m pip install -r ci-requirements.txt pytest
+      - name: Run tests
+        run: python -m pytest -q

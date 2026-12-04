@@ -1,0 +1,29 @@
+[Unit]
+Description=DDQ RAG Assistant
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ddq
+Group=ddq
+WorkingDirectory=/opt/ddq-rag
+EnvironmentFile=/opt/ddq-rag/.env
+# Localhost only: people come in through nginx and oauth2-proxy. Credentials come from the instance's IAM role.
+Environment=APP_HOST=127.0.0.1
+# The public address, so download links are built as https:// behind the proxy
+Environment=GRADIO_ROOT_PATH=https://ddq.example.com
+Environment=AWS_PROFILE_NAME=
+Environment=HF_HOME=/opt/ddq-rag/.cache/huggingface
+ExecStart=/opt/ddq-rag/.venv/bin/python app.py
+Restart=on-failure
+RestartSec=5
+
+MemoryMax=2G
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/ddq-rag
+
+[Install]
+WantedBy=multi-user.target
