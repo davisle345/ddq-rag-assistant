@@ -29,9 +29,9 @@
   <text x="66" y="36" font-size="17" font-weight="700" fill="#e6edf6">DDQ <tspan fill="#2cc8b6">RAG</tspan></text>
   <line x1="140" y1="22" x2="140" y2="40" stroke="#263247"/>
   <text x="152" y="35" font-size="13" fill="#96a3b8">for Acme Analytics</text>
-  <rect x="322" y="14" width="158" height="32" rx="10" fill="#111a2b" stroke="#263247"/>
-  <text x="401" y="35" text-anchor="middle" font-size="14" font-weight="500" fill="#e6edf6">Document Scanner</text>
-  <text x="522" y="35" text-anchor="middle" font-size="14" font-weight="500" fill="#96a3b8">Chat</text>
+  <text x="352" y="35" text-anchor="middle" font-size="14" font-weight="500" fill="#96a3b8">Chat</text>
+  <rect x="392" y="14" width="158" height="32" rx="10" fill="#111a2b" stroke="#263247"/>
+  <text x="471" y="35" text-anchor="middle" font-size="14" font-weight="500" fill="#e6edf6">Document Scanner</text>
   <text x="900" y="35" text-anchor="end" font-size="12.5" fill="#96a3b8"><tspan font-weight="700" fill="#e6edf6">80</tspan> approved answers</text>
   <text x="1010" y="35" text-anchor="end" font-size="12.5" fill="#96a3b8">latest Oct 2026</text>
   <rect x="1026" y="19" width="142" height="24" rx="12" fill="#2cc8b6" fill-opacity="0.14"/>

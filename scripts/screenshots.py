@@ -52,8 +52,18 @@ def main() -> None:
                     continue
             page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=2, color_scheme="dark")
             page.goto(f"http://127.0.0.1:{port}/?__theme=dark")
-            page.wait_for_selector(".intro h1", timeout=60_000)
+            page.wait_for_selector("#chat .intro h1", timeout=60_000)      # the app opens on Chat
             page.wait_for_timeout(1200)
+            page.screenshot(path=str(OUT / "chat-start.png"))
+            page.fill(".composer textarea", "Is client data encrypted at rest and in transit?")
+            page.click(".composer button")
+            page.wait_for_selector(".sources .ev", timeout=120_000)
+            page.wait_for_timeout(1500)
+            page.screenshot(path=str(OUT / "chat-answer.png"))
+
+            page.click("button.tab:has-text('Document Scanner')")
+            page.wait_for_selector("#scan .intro h1", timeout=30_000)
+            page.wait_for_timeout(800)
             page.screenshot(path=str(OUT / "scanner-start.png"))
 
             page.set_input_files(".drop input[type=file]", str(SAMPLE))
@@ -65,16 +75,6 @@ def main() -> None:
             page.locator(".card details summary").first.click()
             page.wait_for_timeout(600)
             page.screenshot(path=str(OUT / "scanner-evidence.png"))
-
-            page.click("button.tab:has-text('Chat')")
-            page.wait_for_selector("#chat .intro h1", timeout=30_000)
-            page.wait_for_timeout(800)
-            page.screenshot(path=str(OUT / "chat-start.png"))
-            page.fill(".composer textarea", "Is client data encrypted at rest and in transit?")
-            page.click(".composer button")
-            page.wait_for_selector(".sources .ev", timeout=120_000)
-            page.wait_for_timeout(1500)
-            page.screenshot(path=str(OUT / "chat-answer.png"))
             browser.close()
     finally:
         demo.close()

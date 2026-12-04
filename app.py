@@ -71,12 +71,12 @@ def create_app(engine: AnswerEngine, log: UsageLog) -> gr.Blocks:
         with gr.Row(elem_id="top"):
             gr.HTML(f'<div class="brand"><span class="mark"></span><span>DDQ <em>RAG</em></span>'
                     f'<small>for {escape(settings.company_short_name)}</small></div>')
-            to_scan = gr.Button("Document Scanner", elem_classes=["tab", "on"])
-            to_chat = gr.Button("Chat", elem_classes=["tab"])
+            to_chat = gr.Button("Chat", elem_classes=["tab", "on"])
+            to_scan = gr.Button("Document Scanner", elem_classes=["tab"])
             gr.HTML(status_line, elem_classes=["status-wrap"])
 
         # ---------------------------------------------------------------- Document Scanner
-        with gr.Column(visible=True, elem_id="scan") as scan_view:
+        with gr.Column(visible=False, elem_id="scan") as scan_view:
             with gr.Row(equal_height=False, elem_classes=["scan-grid"]):
                 with gr.Column(scale=4, min_width=320, elem_classes=["scan-left"]):
                     intro = gr.HTML(INTRO.format(cls=""))
@@ -138,7 +138,7 @@ def create_app(engine: AnswerEngine, log: UsageLog) -> gr.Blocks:
         query.input(lambda v, q, i: ui.cards(i, v, q), [view, query, items], listing, show_progress="hidden")
 
         # ---------------------------------------------------------------- Chat
-        with gr.Column(visible=False, elem_id="chat") as chat_view:
+        with gr.Column(visible=True, elem_id="chat") as chat_view:
             with gr.Row(equal_height=False):
                 with gr.Column(scale=7, elem_classes=["chat-main"]):
                     hero = gr.HTML('<div class="intro center"><h1>Ask the approved-answer library</h1>'
