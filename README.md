@@ -44,10 +44,14 @@ year is marked to re-check), and the original past question and answer. That way
 without going to look for it, and copy it if they want to paste it somewhere else. A review sheet (CSV) with the same
 details downloads alongside the filled file.
 
-![Document Scanner results](docs/images/scanner-results.png)
+![Animated walkthrough of the Document Scanner](docs/images/scanner-demo.svg)
+
+*The animation is drawn from a real offline run on the sample questionnaire. Screenshots of the actual app:*
 
 <details>
-<summary>Card expanded to show the past answer it used</summary>
+<summary>Results screen, and a card expanded to show the past answer it used</summary>
+
+![Document Scanner results](docs/images/scanner-results.png)
 
 ![Evidence on a review card](docs/images/scanner-evidence.png)
 
