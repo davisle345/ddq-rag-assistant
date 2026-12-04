@@ -74,19 +74,8 @@ is marked to re-check), and the original past question and answer. A review shee
 
 ![Animated walkthrough of the Document Scanner](docs/images/scanner-demo.svg)
 
-The **All answers** tab lists every question on the form, including the ones answered with high confidence, so a
-reviewer can scan the whole questionnaire in one place before downloading it.
-
-<table>
-  <tr>
-    <th width="50%">Needs attention</th>
-    <th width="50%">All answers</th>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/scanner-results.png" alt="Needs attention list" width="100%"></td>
-    <td width="50%"><img src="docs/images/scanner-all-answers.png" alt="All answers list" width="100%"></td>
-  </tr>
-</table>
+An **All answers** tab lists every question on the form, including the high-confidence ones, so a reviewer can scan
+the whole questionnaire before downloading it.
 
 **Chat.** You ask one question (or click a suggested one) and the answer streams in. A Sources panel shows the approved answers it came from,
 the match score and confidence, and any related policy PDFs to download.
