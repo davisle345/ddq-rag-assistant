@@ -111,7 +111,8 @@ def summary(result: ScanResult) -> str:
     chips = [("total", total, "questions"), ("ok", answered, "answered"),
              ("warn", result.count("check"), "to double-check"), ("bad", result.count("missing", "signature"), "need a person")]
     html = "".join(f'<span class="chip {c}"><b>{n}</b> {label}</span>' for c, n, label in chips if n or c == "total")
-    return (f'<div class="summary">{html}<span class="took">{result.kind} · {result.seconds:.0f}s · '
+    took = f"{result.seconds:.1f}s" if result.seconds < 10 else f"{result.seconds:.0f}s"
+    return (f'<div class="summary">{html}<span class="took">{result.kind} · {took} · '
             f'{attention} to review</span></div>')
 
 

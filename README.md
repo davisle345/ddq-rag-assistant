@@ -1,5 +1,7 @@
 # DDQ RAG Assistant
 
+[![tests](https://github.com/davisle345/ddq-rag-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/davisle345/ddq-rag-assistant/actions/workflows/tests.yml)
+
 Upload a due diligence or security questionnaire and it fills in the file from your company's past approved answers.
 Anything it isn't sure about is flagged for a person to check. At work, the original version of this cut a
 questionnaire from about a full day of work to an hour or two.
@@ -21,10 +23,13 @@ questionnaire are all made up.
 </table>
 
 **Built with:** Python, Gradio, Sentence-Transformers (MiniLM) + BM25, Claude on AWS Bedrock, python-docx, openpyxl,
-pdfplumber, SQLite, pytest. Deployment example with nginx, oauth2-proxy and systemd.
+pdfplumber, SQLite, pytest, GitHub Actions.
 
-**My part:** I designed and built the work version end to end (search, answering, form filling, UI, accuracy test,
-server and sign-in setup), then wrote this rebuild. The people who answer questionnaires used it day to day, and
+**Deployed on:** AWS EC2, with IAM roles, S3, AWS SSO, OIDC single sign-on with MFA, PowerShell deployment scripts
+and Windows services. This repo includes a Linux version of the setup (nginx, oauth2-proxy, systemd).
+
+**My part:** I designed and built the work version end to end (search, answering, form filling, UI, accuracy test)
+and deployed it on EC2 for the team, then wrote this rebuild. The people who answer questionnaires used it day to day, and
 managers reviewed the drafts it produced.
 
 ## The problem
@@ -67,13 +72,25 @@ is marked to re-check), and the original past question and answer. A review shee
 
 ![Animated walkthrough of the Document Scanner](docs/images/scanner-demo.svg)
 
+The **All answers** tab lists every question on the form, including the ones answered with high confidence, so a
+reviewer can scan the whole questionnaire in one place before downloading it.
+
+<table>
+  <tr>
+    <th width="50%">Needs attention</th>
+    <th width="50%">All answers</th>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/scanner-results.png" alt="Needs attention list" width="100%"></td>
+    <td width="50%"><img src="docs/images/scanner-all-answers.png" alt="All answers list" width="100%"></td>
+  </tr>
+</table>
+
 **Chat.** You ask one question and the answer streams in. A Sources panel shows the approved answers it came from,
 the match score and confidence, and any related policy PDFs to download.
 
 <details>
-<summary>Screenshots of the real app: scanner results, an expanded evidence card, and a chat answer</summary>
-
-![Document Scanner results](docs/images/scanner-results.png)
+<summary>More screenshots: an expanded evidence card, and a chat answer with its sources</summary>
 
 ![Evidence on a review card](docs/images/scanner-evidence.png)
 
@@ -143,9 +160,30 @@ to cover those, which doubled the cost.
 **Answering in parallel, writing in order.** Questions are answered on a thread pool, but only one thread writes to
 the document, top to bottom.
 
-**Security.** The app listens only on localhost. `deploy/` puts it behind nginx and oauth2-proxy (any OIDC provider
-with MFA), and the signed-in user's email goes into the usage log. AWS access comes from SSO or an instance role that
-can only call one model. Completed questionnaires are deleted after 30 days.
+## Deploying it on AWS at work
+
+I deployed the work version on an EC2 instance so the team could use it from their own laptops without running
+anything locally.
+
+- **Reusing an existing server.** It ran on a Windows Server EC2 instance the company already had, with its owner's
+  agreement, so it added no cost. I looked at a new Linux instance and at putting sign-in on a load balancer, and
+  set both aside for now because of the extra cost and the extra setup to test.
+- **Not disturbing what was already there.** Before installing, I took an EBS snapshot and listed the IIS sites
+  already on the server, then checked the list again afterwards. The app lived in its own folder on its own port. It
+  and the sign-in proxy ran as Windows services under separate low-privilege accounts, at lower CPU priority than
+  the existing workloads, restarting automatically if they stopped.
+- **No AWS keys anywhere.** The app assumed a dedicated IAM role through the instance profile. That role could only
+  call the Claude model on Bedrock and read one S3 prefix. On laptops, developers used AWS SSO profiles.
+- **Data out of git.** The knowledge base and policy PDFs lived in a private, encrypted, versioned S3 bucket, and a
+  PowerShell script synced them to the server. A second script pulled the code from GitHub, reinstalled packages only
+  when they changed, restarted the services, checked the app responded, and could roll back to an earlier tag.
+- **Locked-down access.** People reached it only through the company VPN and single sign-on (OIDC with MFA, limited to
+  one user group). The firewall accepted connections only from the VPN, and a scheduled task kept the HTTPS
+  certificate current. The signed-in email went into the usage log.
+
+`deploy/` has the Linux equivalent for this repo: nginx for HTTPS, oauth2-proxy for single sign-on, a hardened systemd
+unit, and a least-privilege IAM policy. Its [README](deploy/README.md) walks through putting it on an EC2 instance.
+Completed questionnaires are deleted after 30 days in both setups.
 
 ## Problems I ran into at work
 
