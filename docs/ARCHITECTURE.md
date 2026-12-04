@@ -1,106 +1,99 @@
 # Architecture
 
-This document describes how the DDQ RAG Assistant is put together and the
-reasoning behind the main design decisions.
+The short version, with the diagram, is in the [README](../README.md#architecture). This page covers the details.
 
-## Overview
+## Data
 
-The system is a Retrieval-Augmented Generation (RAG) pipeline wrapped in a Gradio
-web app. The core idea: rather than ask a language model to answer compliance and
-security questions from its own (unreliable) memory, ground every answer in the
-company's own previously vetted responses.
+The library is one CSV with `ID, Question, Response, Source` columns. `Source` is `Requester, Mon YYYY`, and its date
+is the tie-breaker: when two approved answers are equally relevant, the newer one wins. Rows without a question or a
+response are skipped. The CSV is read once at start-up into immutable `Record`s.
 
-## Components
+## Indexes (`knowledge.py`)
 
-### 1. Configuration (`config.py`)
-All environment-specific values - company branding, file paths, model id, AWS
-region, server host/port - are read from environment variables with sensible
-defaults. Nothing organization-specific is hard-coded in application logic, which
-makes the project safe to open-source and easy to re-point at new data.
+| Index | Built from | Answers the question |
+| --- | --- | --- |
+| Question vectors | each past question | "Is this the same question, reworded?" |
+| Q+A vectors | question and answer together | "Does this past answer talk about the topic?" |
+| BM25 | question and answer tokens | "Does it contain the exact terms?" ("SOC 1" vs "SOC 2", policy names) |
 
-### 2. Knowledge base
-A CSV of historical Q/A pairs with three meaningful columns: `Question`,
-`Response`, and `Source`. The `Source` field follows a `Requester, Mon YYYY`
-convention, which doubles as a recency signal.
+The vectors come from `all-MiniLM-L6-v2` on the CPU, normalised so that a dot product is cosine similarity. They are
+cached in `generated/cache/vectors-<hash>.npz`; the hash covers the model name and every question and answer, so any
+edit to the CSV rebuilds the cache and nothing stale is ever served. Search is a matrix-vector product in numpy. At this
+size (thousands of rows) that takes milliseconds, so a vector database would only add an extra service to run.
 
-### 3. Embeddings & vector store
-On startup the app embeds every historical **question** with
-`all-MiniLM-L6-v2` (a small, fast sentence-transformer) and builds an in-memory
-**FAISS** index. Each vector carries the corresponding answer and source as
-metadata. Retrieval returns the top-k (default 4) most semantically similar past
-questions.
+## Search (`retrieval.py`)
 
-> Design note: the index is rebuilt on each launch. For larger knowledge bases,
-> persist the FAISS index to disk and load it on startup.
+1. The query is lower-cased, common typos are fixed, company-name aliases collapse to one name, and a few acronyms are
+   spelled out (MFA, PII, MNPI, SSO).
+2. Each index ranks the whole library; the top 20 of each take part in **reciprocal rank fusion**:
+   `score = Σ 1 / (60 + rank)`. Rank fusion needs no calibration between cosine and BM25 scales.
+3. Hits are ordered by fused score, newest first between ties, and repeated copies of the same approved answer are
+   dropped. A short answer ("No") is only merged with copies given to the same question, because "No" means something
+   only together with its question.
 
-### 4. Query preprocessing (`rag_enhancements.py`)
-Before retrieval, each query is:
-- spell-corrected for common questionnaire typos,
-- normalized so company-name variants collapse to one canonical form,
-- expanded so acronyms (SOC 2, HIPAA, GDPR, PII, MNPI) also match their
-  long forms.
+Each hit keeps its question-only similarity. It decides what the engine does next, and it is the "question match"
+percentage a reviewer sees.
 
-This meaningfully improves retrieval recall on real-world phrasing.
+## Answering (`engine.py`)
 
-### 5. Template cache (`AnswerTemplateEngine`)
-Frequently repeated questions (legal name, address, headcount, yes/no controls)
-are matched against pre-built templates using fuzzy string similarity. A hit
-returns the stored answer immediately, skipping the LLM call. This is the primary
-cost/latency optimization and is surfaced in the Analytics tab.
+| Step | Condition | Result | Model call |
+| --- | --- | --- | --- |
+| Reuse | the same question word for word, or 95%+ similar | the approved answer, High confidence | no |
+| Not found | closest past question under 45% | flagged for a person | no |
+| Reword | closest past question 82% to 95% | the writer keeps that answer's wording | yes |
+| Combine | 45% to 82% | the writer builds an answer from up to 5 excerpts | yes |
 
-### 6. Generation
-On a cache miss, the retrieved Q/A pairs are formatted into a context block (each
-annotated with a freshness indicator) and passed to the LLM through a LangChain
-chain: `prompt | model | StrOutputParser`. The model runs on **AWS Bedrock**
-(default Llama 3.3 70B Instruct) with a low temperature for deterministic,
-factual output.
+If a "reword" attempt comes back NOT FOUND (the close question was really about something else), the engine retries
+once in "combine" mode. Answers are cached per normalised question, so a questionnaire that repeats a question, or two
+people asking the same thing, produce one answer.
 
-The prompt is deliberately strict. It instructs the model to:
-- answer only from the provided context,
-- speak in the first person ("we") as a compliance officer would,
-- produce a **Supporting Evidence** section (cited sources) and a clean
-  **Summary Answer**,
-- never include "we don't have / not specified" hedging in the summary, since
-  that text is meant for external submission.
+**Confidence.** High at 85%+ question match, Medium at 70%+, otherwise Low. Any unsupported claim makes it Low.
 
-### 7. Post-processing (`answer_cleaner.py` + `update_dynamic_dates`)
-- `update_dynamic_dates` recalculates time-relative facts such as "years in
-  business" so cached answers don't go stale.
-- `AnswerCleaner` strips markdown, emoji, and source citations to produce the
-  copy-ready summary shown in the UI.
+**Grounding (`grounding.py`).** After writing, every number, percentage, amount and named standard (SOC 2 Type 1,
+ISO 27001, TLS 1.2, AES-256, HIPAA, ...) in the answer must appear somewhere in the evidence answers. The check runs
+before the "years in business" refresh, which rewrites a stale count such as "14 years" to the current value from
+`COMPANY_FOUNDING_YEAR`.
 
-### 8. Document scanner (`ddq_scanner.py`)
-For batch work, the scanner extracts questions from an uploaded PDF or Word
-document. It handles real-world document messiness: merged table cells, Word
-content controls (form fields), section-header filtering, encoding fixes, and
-de-duplication. Each extracted question is routed through the same
-`ask_enhanced` pipeline, and results are exported to CSV.
+## Writers (`llm.py`)
 
-> Limitation: question extraction is heuristic and depends on the source
-> document's structure. Unusual layouts, scanned/image PDFs, or irregular tables
-> can cause questions to be missed or merged. The scanner is best treated as a
-> draft generator whose output is refined in the Chat tab, which is the primary,
-> more reliable workflow.
+Both writers get the same input: the question, the numbered excerpts with their sources and match scores, and the mode.
 
-## Request flow (Chat)
+- **BedrockWriter** streams from the Bedrock Converse API. The system prompt is the same for every call and marked for
+  prompt caching. The prompt asks for `ANSWER: ... / SOURCES: 1, 3` or `NOT FOUND: ...`. A two-line text format streams
+  cleanly to the UI, where JSON would arrive half-finished.
+- **OfflineWriter** returns the excerpt with the closest question if it is at least 60% similar, else NOT FOUND.
 
-1. User submits a question.
-2. `ask_enhanced` preprocesses it.
-3. Template cache is checked; on a hit, return immediately.
-4. Otherwise FAISS retrieves the top-k past Q/A pairs.
-5. A confidence score is computed from source count, recency, and answer
-   consistency.
-6. Context is built and sent to the LLM.
-7. Dynamic dates are corrected; a confidence banner is prepended.
-8. The UI streams the full answer, extracts the clean summary, and attaches any
-   relevant policy documents found in `policies/`.
+`LLM_PROVIDER=auto` picks Bedrock when boto3 finds credentials and the offline writer otherwise.
 
-## Trade-offs & notes
+## Documents (`forms/`, `scanner.py`)
 
-- **In-memory index**: simplest to run; rebuild cost grows with the knowledge
-  base. Persist for scale.
-- **Template fuzzy matching** uses `difflib.SequenceMatcher`, which is cheap and
-  dependency-free but less precise than embedding similarity. The threshold is
-  tuned conservatively (0.85) to avoid wrong cache hits.
-- **Confidence scoring** is a transparent heuristic, not a calibrated
-  probability; it is meant to prompt human review, not replace it.
+Every format implements `slots()`, `write(slot, text, mark, style)` and `save(path)`. A `Slot` is one place an answer
+goes, with a human-readable location ("Table 2, row 4", "Security!D7") and the section it belongs to.
+
+| Format | Layouts recognised | Output |
+| --- | --- | --- |
+| Word | header tables (Question / Yes-No / Response), two-column tables, ☐ Yes ☐ No cells, label rows ending in ":" | the same .docx |
+| Excel | a title row with question and answer (and optional Yes/No) columns, within the first 25 rows | the same .xlsx / .xlsm |
+| PDF | numbered questions, lines ending in "?" or ":", "Please describe ..." lines | a Word answer sheet |
+
+`fill_document` answers the distinct questions on a thread pool (4 by default), then writes every slot on one thread in
+document order. It applies the review rules (signatures never filled, dates get today's date, missing answers written
+as red REVIEW, non-High answers highlighted yellow) and writes a review CSV beside the filled file. Each run gets its
+own folder, and folders older than `EXPORT_RETENTION_DAYS` are deleted at start-up.
+
+## UI (`app.py`, `ui.py`)
+
+Gradio Blocks with two views. `ui.py` turns results into HTML (summary chips, review cards, the sources panel) as pure
+functions, so they can be tested and restyled without touching the app. Every answer is logged to SQLite
+(`usage.py`), with the signed-in email when the app runs behind the proxy. `python -m ddq_rag.usage` prints usage
+and the questions the library could not answer.
+
+## Deployment (`deploy/`)
+
+```
+browser ──HTTPS──> nginx ──> oauth2-proxy (OIDC + MFA, one email domain) ──> app on 127.0.0.1:7860 ──> Bedrock
+```
+
+The app trusts the `X-Forwarded-Email` header only because it listens on localhost behind the proxy. The systemd unit
+runs it as an unprivileged user with a read-only file system outside its folder. The IAM policy allows invoking one
+model and nothing else.

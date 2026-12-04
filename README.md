@@ -1,303 +1,196 @@
 # DDQ RAG Assistant
 
-An AI assistant that turns a company's history of **Due Diligence Questionnaires
-(DDQs)** and security questionnaires into an instant, searchable answer engine.
+**Upload a due diligence or security questionnaire and get the same file back, filled in from your company's approved
+past answers, with a short list of what a person still needs to check.** Each answer shows how closely it matched a
+past question and the approved answer it came from. A chat view answers one-off questions from the same library.
 
-Responding to investor and customer DDQs is repetitive, high-stakes work: the same
-questions about security, privacy, compliance, and corporate structure come back
-again and again, slightly reworded each time. This project ingests every past
-answered questionnaire into a knowledge base, then uses Retrieval-Augmented
-Generation (RAG) to synthesize accurate, copy-ready answers, with sources and a
-confidence level, so a human can review and submit in seconds instead of hours.
+This is an independent, smaller rebuild of a tool I designed and ran at work. It was rebuilt from scratch for this
+portfolio: it keeps the idea and the overall architecture, but none of the employer's code or data. Everything in the repo is
+fictional, including the company (*Acme Analytics*), its 80-answer library, its policies and the sample questionnaire.
 
-> **Note on data:** This repository ships with a fully **synthetic** sample
-> knowledge base (`data/sample_ddq_knowledge_base.csv`) for a fictional company,
-> *Acme Analytics, Inc.* No real company data, credentials, or client documents
-> are included. Point the app at your own data by editing `.env`.
+| Document Scanner | Chat |
+| --- | --- |
+| ![Document Scanner start screen](docs/images/scanner-start.png) | ![Chat start screen](docs/images/chat-start.png) |
 
 ---
 
-## What it does
+## The main win: hand it the whole questionnaire
 
-- **Chat (primary)** &mdash; Ask in plain language and get a synthesized answer from
-  your past responses, with cited sources, freshness, and a confidence score, plus
-  a clean, copy-ready Summary Answer. Relevant policies (InfoSec, SOC 2, MNPI,
-  HIPAA…) are auto-attached as downloadable links.
-- **Document Scanner (best-effort)** &mdash; Upload a blank DDQ to auto-extract and
-  answer its questions into a CSV. A useful first pass; extraction quality depends
-  on the document's structure, so refine the output in Chat.
-- **Analytics** &mdash; Template-cache hit-rate and estimated cost saved (modest,
-  mainly to make the caching visible).
+Answering a questionnaire used to mean finding old answers, reading them, and retyping each one into the requester's
+file. In the Document Scanner a person uploads the file as it arrived (Word, Excel or PDF) and gets back:
 
-## Smart features
+1. **The same file, filled in.** Answers go into the requester's own cells, columns and checkboxes.
+2. **A "Needs attention" list.** Only the questions with no approved answer, weak matches (highlighted yellow in the
+   file), and signatures. Everything else is a reused approved answer or a high-confidence match.
+3. **The evidence for every answer.** Each card shows the question-match score, the questionnaire and date the
+   answer came from, and the past question and answer word for word, so a reviewer can approve without searching.
 
-Small touches in the Chat tab that make it fast to use day to day:
+![Document Scanner results](docs/images/scanner-results.png)
 
-- **Auto spell-check** &mdash; fixes common questionnaire typos before retrieval.
-- **Company-name normalization** &mdash; collapses name/domain variants to one
-  canonical form so phrasing differences don't hurt recall.
-- **Source-freshness tracking** &mdash; flags how old each cited answer is.
-- **Template answers** &mdash; serves repeat questions from cache, skipping the LLM.
-- **One-click clear** &mdash; a trash icon in the top-right of the chat box instantly
-  resets the conversation.
+<details>
+<summary>A card opened to show the past question and answer behind it</summary>
 
-## Screenshots
+![Evidence on a review card](docs/images/scanner-evidence.png)
 
-> These are SVG mockups of the actual dark-themed UI (not live captures).
-> Replace them with screenshots of your running app when convenient (see
-> [`assets/README.md`](assets/README.md)).
+</details>
 
-**Chat** &mdash; ask a question and get a structured answer. The chat box
-**auto-scrolls** (animated SVG) through a confidence banner and numbered
-**Supporting Evidence** (each with its source, original Q/A, and why it's
-relevant), down to the clean copy-ready **Summary Answer**. In the example, an
-insider-trading / MNPI question auto-attaches the matching policies (**Insider
-Trading Policy** and **Information Security Policy**) as downloadable links in the
-Supporting Documents panel.
+On the sample questionnaire (20 slots), the offline mode, with no language model at all, filled 17 in about
+6 seconds: 16 answers and today's date. It flagged 6 of those answers to double-check and left 3 for a person: a
+question the library cannot answer, the name of the person completing the form, and the signature.
 
-![Chat tab](assets/chat-tab.svg)
+## Why it exists
 
-**Document Scanner** &mdash; upload a blank DDQ to auto-extract and answer its
-questions, then export to CSV. A best-effort helper: extraction depends on the
-document's structure, so it's a draft-generator rather than the main workflow.
+Companies that sell data or software to investors and enterprises answer the same security, privacy and compliance
+questions dozens of times a year, each time worded slightly differently and in a different file format. The approved
+answers already exist, but they are scattered across old questionnaires, inboxes and laptops. Every new questionnaire
+repeats the search, answers drift between clients, and drafts wait days for review.
 
-![Document Scanner tab](assets/document-scanner.svg)
+At work, the production version of this tool held about 1,900 approved answers. It produced first drafts in 15 to 50
+seconds and cut a questionnaire from roughly a working day to one to two hours, mostly review (team-reported). A
+65-question form came back with 62 answers and 3 flags. In a held-out test of 600 past questions, it answered 83%,
+flagged 17%, and 88% of its answers were correct or mostly correct (graded by a model against the approved answer).
+Those numbers are from that system, not from this rebuild.
 
-**Analytics** &mdash; track query volume, template cache hit-rate, and estimated
-LLM cost saved (modest, but it makes the caching visible).
+## Architecture
 
-![Analytics tab](assets/analytics-tab.svg)
-
-## How it works
-
-```
-                ┌──────────────────────────┐
-                │  Historical DDQ answers  │
-                │  (CSV knowledge base)    │
-                └────────────┬─────────────┘
-                             │  embed (MiniLM)
-                             ▼
-   question ─▶ preprocess ─▶ FAISS vector search ─▶ top-k Q/A pairs
-                  │                                      │
-         template cache hit?                       build context
-                  │ yes                                  │
-                  ▼                                      ▼
-            instant answer                 LLM (AWS Bedrock, Llama 3.3 70B)
-                                                         │
-                                                         ▼
-                                       structured answer + summary + confidence
+```mermaid
+flowchart LR
+    F["Questionnaire<br/>Word / Excel / PDF"] --> R["Form readers<br/>find questions and answer slots"]
+    C["Chat question"] --> E
+    R --> E["Answer engine"]
+    KB[("Approved answers CSV<br/>question, answer, source, date")] --> S
+    E --> S["Hybrid search<br/>question vectors + Q&A vectors + BM25,<br/>fused with reciprocal rank fusion"]
+    S --> D{"How close is the<br/>closest past question?"}
+    D -->|"same question / 95%+"| U["Reuse the approved answer"]
+    D -->|"under 45%"| N["Not found: flag for a person"]
+    D -->|"in between"| W["Writer: Claude on Bedrock<br/>(or offline: closest answer)"]
+    W --> G["Grounding check: numbers and<br/>standards must be in the evidence"]
+    U --> O["Filled file + review sheet<br/>or chat answer + sources"]
+    G --> O
+    N --> O
 ```
 
-1. **Preprocessing** normalizes company-name variants, fixes common misspellings,
-   and expands acronyms (SOC 2, HIPAA, GDPR, ...) to improve retrieval recall.
-2. **Template cache** serves high-confidence repeat questions directly from the
-   knowledge base, skipping the LLM entirely to save cost and latency.
-3. **Retrieval** embeds questions with `all-MiniLM-L6-v2` and searches a FAISS
-   index for the most relevant past Q/A pairs.
-4. **Generation** feeds the retrieved context to an LLM with a strict prompt that
-   forbids speculation and produces a submission-ready summary plus supporting
-   evidence with sources.
-5. **Post-processing** keeps time-sensitive answers (e.g. "years in business")
-   current and strips formatting for the copy-ready box.
-
-## Tech stack
-
-| Area | Choice |
+| Module | Job |
 | --- | --- |
-| Language | Python 3.10+ |
-| UI | Gradio |
-| RAG framework | LangChain |
-| Embeddings | Sentence-Transformers (`all-MiniLM-L6-v2`) |
-| Vector store | FAISS |
-| LLM | AWS Bedrock (Meta Llama 3.3 70B Instruct), configurable |
-| Document parsing | pdfplumber, python-docx |
+| [`ddq_rag/knowledge.py`](ddq_rag/knowledge.py) | Loads the CSV, builds and caches the vectors and the BM25 index |
+| [`ddq_rag/retrieval.py`](ddq_rag/retrieval.py) | Query clean-up and hybrid search with reciprocal rank fusion |
+| [`ddq_rag/engine.py`](ddq_rag/engine.py) | The decision ladder: reuse, not found, reword or combine; confidence |
+| [`ddq_rag/llm.py`](ddq_rag/llm.py) | The prompt, the Bedrock writer, the offline writer, reply parsing |
+| [`ddq_rag/grounding.py`](ddq_rag/grounding.py) | Claims check and "years in business" refresh |
+| [`ddq_rag/forms/`](ddq_rag/forms/) | Word, Excel and PDF readers and writers behind one small interface |
+| [`ddq_rag/scanner.py`](ddq_rag/scanner.py) | Fills a whole document in parallel and writes the review sheet |
+| [`app.py`](app.py) | The Gradio UI |
 
-## Project structure
+## Engineering decisions and trade-offs
 
-```
-ddq-rag-assistant/
-├── app.py                  # Main Gradio app (Chat / Scanner / Analytics)
-├── config.py               # Central, env-driven configuration
-├── rag_enhancements.py     # Query preprocessing, template cache, freshness, dedup
-├── answer_cleaner.py       # Cleans LLM output for export & copy-ready summaries
-├── ddq_scanner.py          # Extracts questions from PDF/Word DDQs
-├── pdf_text_extractor.py   # Lightweight PDF/DOCX text extraction
-├── bulk_pdf_import.py       # Bulk-import Q&A from existing DDQ PDFs
-├── data/
-│   └── sample_ddq_knowledge_base.csv   # Synthetic sample data
-├── ddq_exports/            # Generated answer CSVs (gitignored)
-├── policies/               # Drop your own policy PDFs here (gitignored)
-├── docs/
-│   ├── ARCHITECTURE.md
-│   └── BUSINESS_IMPACT.md
-├── assets/                 # Screenshots for this README
-├── .env.example
-├── requirements.txt
-└── LICENSE
-```
+**Reuse before generating.** Most questions have been asked before, so the engine climbs a ladder from the cheapest
+step to the most expensive. It reuses an exact or 95%+ match, says "not found" below 45% without calling a model, and
+only writes in between. Reused answers are identical across clients and cost nothing. The trade-off is that the
+thresholds are tuned by hand, and a different library may need different values.
+
+**Reciprocal rank fusion instead of weighted scores.** Embedding similarity and BM25 scores live on different scales,
+and weighting them means re-tuning whenever the library changes. RRF only uses each record's rank in each list, so the
+three signals combine without calibration. BM25 is there because embeddings blur exact terms such as "SOC 1" and
+"SOC 2". The question-only similarity is kept separately, because it is the number a reviewer can understand.
+
+**Check the model instead of trusting the prompt.** The prompt forbids hedging and invention, and the model must cite
+the excerpts it used. After it answers, every number, percentage and named standard is checked against the evidence.
+Anything missing drops the answer to Low confidence and is named on the review card.
+
+**An offline writer behind the same interface.** `LLM_PROVIDER=auto` uses Claude when AWS credentials exist, and
+otherwise falls back to a writer that returns the closest approved answer or "not found". The demo runs for anyone
+without an AWS account, the tests need no network, and the screenshots show real output. It also shows how much the
+reuse-first design does on its own: the offline mode fills most of the sample questionnaire.
+
+**Write into the requester's file, by layout rules.** Each format implements three methods (`slots`, `write`,
+`save`). The Word reader recognises three layouts: header tables with Question / Yes-No / Response columns, two-column
+tables, and label rows ending in a colon. The Excel reader finds a title row with question and answer columns. Yes/No
+answers are split into the short answer and the supporting detail, and ☐ boxes are ticked. The rules are predictable
+and easy to test, but an unusual layout will not be recognised. The production version used a model call per row to
+handle those, at double the cost.
+
+**Answer in parallel, write once.** Questions are answered on a thread pool, then written on one thread in document
+order. The document is never touched by two threads, and a PDF answer sheet keeps the PDF's order.
+
+**Things a person must do stay with a person.** Signatures are never filled, dates get today's date, and a missing
+answer is written as red REVIEW in the file rather than left blank, so it cannot be missed.
+
+**Security by default.** The app listens on 127.0.0.1. `deploy/` puts it behind nginx and oauth2-proxy (any OIDC
+provider with MFA); the signed-in email passed on by the proxy goes into the usage log. AWS access comes from SSO or an
+instance role allowed to call one model. Completed questionnaires are deleted after 30 days.
+
+## Lessons from running the production version
+
+These shaped the rebuild:
+
+- **Short answers are evidence too.** Discarding "No" as too short to be useful sent correct answers to review.
+  Here, short answers are kept and only merged with copies of the same question.
+- **Use rules wherever they are reliable.** A model asked to tick a "Yes" box sometimes returned nothing. Yes/No
+  splitting and box ticking are fixed rules here.
+- **Show results first, finish the slow parts later.** Waiting for a PDF conversion before showing any answers made the
+  tool feel broken. The rebuild returns Word answer sheets for PDFs instead of rebuilding the PDF layout.
+- **Behind a proxy, the app must know its public address**, or it builds `http://` download links that browsers block.
+  The systemd unit in `deploy/` sets `GRADIO_ROOT_PATH` for that reason.
+- **Reviewed answers go back into the library.** The newest source wins, so the next questionnaire starts from the
+  reviewed wording.
 
 ## Getting started
 
-### 1. Prerequisites
-- Python 3.10 or newer
-- An AWS account with access to Amazon Bedrock and a chat-capable model
-  (the default is Meta Llama 3.3 70B Instruct)
-
-### 2. Install
+You need Python 3.11+. AWS access is optional (without it the app runs in offline mode).
 
 ```bash
-git clone https://github.com/<your-username>/ddq-rag-assistant.git
+git clone https://github.com/davisle345/ddq-rag-assistant.git
 cd ddq-rag-assistant
 python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# macOS/Linux:
-source .venv/bin/activate
-
-pip install -r requirements.txt
+.venv\Scripts\activate                # macOS / Linux: source .venv/bin/activate
+pip install -r requirements.txt       # includes PyTorch for the embeddings: allow several minutes
+copy .env.example .env                # optional; macOS / Linux: cp .env.example .env
+python app.py                         # http://127.0.0.1:7860
 ```
 
-### 3. Configure
+Then upload `samples/Example Capital - Vendor Due Diligence Questionnaire.docx` in Document Scanner, or ask "Do you
+have a SOC 2 report?" in Chat. To use Claude, run `aws sso login --profile <name>` and set `AWS_PROFILE_NAME` in `.env`.
+To use your own library, point `KNOWLEDGE_BASE_PATH` at a CSV with `ID, Question, Response, Source` columns (Source as
+`Requester, Mon YYYY`) and set the `COMPANY_*` values.
 
-```bash
-cp .env.example .env   # Windows: copy .env.example .env
-```
-
-Edit `.env` and set, at minimum, your AWS credentials. You can also customize the
-company name, founding year, model id, and file paths there.
-
-### 4. Run
-
-```bash
-python app.py
-```
-
-Open the URL printed in the terminal (default: `http://127.0.0.1:7860`).
-
-## Deployment
-
-The app is just a single `python app.py` process, so there are two natural ways
-to run it:
-
-**On demand (local).** Run it on your own machine whenever you need to work
-through a questionnaire. With the default `SERVER_NAME=127.0.0.1` it's reachable
-only from your computer at `http://127.0.0.1:7860`; stop it when you're done.
-
-**Always-on (cloud VM / AWS EC2).** This is how I run it at work. Put the project
-on an EC2 instance, set `SERVER_NAME=0.0.0.0` in `.env`, and start `app.py` under
-a process manager so it keeps running in the background. As long as the instance
-stays running, the assistant is online at the instance's address
-(`http://<instance-ip-or-dns>:7860`) and the team can open it anytime, no one has
-to re-launch it. When the instance is stopped, the app simply goes offline.
-
-Keeping the process up (pick one):
-
-```bash
-# quick and simple
-nohup python app.py > ddq.log 2>&1 &
-
-# or a detached tmux session that survives logout
-tmux new -s ddq 'python app.py'
-```
-
-For a durable setup, run it as a `systemd` service so it restarts on reboot or
-crash. Then open the chosen port (default `7860`) in the instance's security
-group.
-
-> **Security:** binding to `0.0.0.0` exposes the app on the network, and it has
-> **no built-in authentication**. Before exposing it, restrict the EC2 security
-> group to your company IP range or VPN, and/or put it behind a reverse proxy
-> (nginx / ALB) with TLS, and/or enable Gradio auth, e.g.
-> `demo.launch(..., auth=("user", "pass"))`. For a quick throwaway demo without a
-> server, `demo.launch(share=True)` creates a temporary public Gradio link, but
-> that's not intended for sensitive, always-on use.
-
-## Using your own data
-
-Replace the sample file or point `KNOWLEDGE_BASE_PATH` at your own CSV. The
-expected columns are:
-
-| Column | Description |
+| Command | What it does |
 | --- | --- |
-| *(first column)* | Optional row id (e.g. `Q001`) |
-| `Question` | The historical question text |
-| `Response` | Your firm's answer |
-| `Source` | Attribution as `Requester Name, Mon YYYY` (powers freshness tracking) |
+| `pip install -r requirements-dev.txt` then `pytest` | 17 tests: search, the decision ladder, grounding, Word / Excel / PDF reading and filling |
+| `python -m ddq_rag.usage` | Usage report, including the questions the library could not answer |
+| `python scripts/screenshots.py --offline` | Regenerates the screenshots in `docs/images/` |
 
-To attach supporting policy documents in the Chat tab, drop PDFs into `policies/`
-using the filenames listed in [`policies/README.md`](policies/README.md).
+## Where else this design works
 
-## Security & privacy
+The same pattern fits any repeated questionnaire where approved answers exist and a person signs off: retrieve them,
+reuse them before generating, check the output, write into the requester's file, and flag what needs review.
 
-- Credentials are read from environment variables; `.env` is gitignored.
-- Real knowledge-base data, generated exports, and policy PDFs are gitignored by
-  default so confidential material is never committed.
-- The LLM prompt is constrained to answer **only** from retrieved context and to
-  avoid fabricating information.
-- The app binds to `127.0.0.1` by default. Add authentication and restrict
-  network access before exposing it (see [Deployment](#deployment)).
+| Problem | Knowledge base | What gets filled in |
+| --- | --- | --- |
+| Sales security reviews (SIG, CAIQ, custom spreadsheets) | Past questionnaires, SOC 2 report, policies | The prospect's spreadsheet; gaps go to the security team |
+| RFP and grant responses | Past proposals and approved boilerplate | The buyer's or funder's response template |
+| Insurance applications and renewals | Last year's applications, current controls | The insurer's form; changed facts flagged for the broker |
+| Audit evidence requests | Past audit responses, control descriptions | The auditor's request list, with each item linked to its evidence |
+| Business-customer KYC and onboarding | Corporate documents, ownership records | The bank's onboarding form; ownership and signature fields left for a person |
+| HR, compensation and benefits surveys | Past survey answers, HR policies | The survey workbook; figures that changed since last year flagged |
+| IT service desk replies | Resolved tickets and knowledge-base articles | A suggested reply with links to its sources, for an agent to send |
 
-## Project evolution
+Only the CSV, the company settings and the policy mapping change between these uses.
 
-The repo ships the third of three working iterations (a fourth is specced but not
-built).
+## Limitations
 
-| Version | Focus | Key additions | Still missing |
-| --- | --- | --- | --- |
-| **v0** | Local proof of concept | FAISS + MiniLM retrieval over the CSV; local Ollama model; bare `ask()` with a simple cite/quote/explain prompt | UI, confidence, document handling |
-| **v1** | Chat UI + cloud model | Gradio chat; AWS Bedrock (Llama 3.3 70B); the strict **Supporting Evidence + Summary Answer** prompt; batch CLI | confidence, caching, query cleanup, freshness, copy box, scanner, analytics |
-| **v2** *(this repo)* | Production assistant | Query preprocessing (spell/alias/acronym), template cache, confidence + freshness, copy-ready summary, auto-attached docs, Document Scanner, bulk import + dedup, streaming UI, Analytics | — |
-| **v3** | Enterprise hardening *(designed, not built)* | Auth, analytics DB, REST API, feedback loop, response caching — see [Roadmap](#roadmap--possible-enhancements) | not implemented |
+- **Layout coverage is deliberately narrow.** Word free-text paragraphs, text boxes, content-control checkboxes and
+  dropdowns are not filled. Excel sheets need a title row. PDFs come back as a Word answer sheet, not a filled PDF,
+  and scanned PDFs cannot be read.
+- **Thresholds are hand-tuned** on the sample library; a real library should be checked with a held-out test like the
+  one described above, which this rebuild does not include yet.
+- **The offline writer cannot merge answers or trim them** to what was asked. It only reuses or declines.
+- **No multi-part question splitting.** "Do you have X? If yes, describe Y" is searched as one question.
+- Next: a held-out accuracy script, content-control checkboxes, and adding reviewed answers back to the library from the
+  review screen.
 
-## Roadmap & possible enhancements
-
-Near-term, low-effort:
-- Persist the FAISS index instead of rebuilding it on every startup.
-- Wire the existing `SemanticDeduplicator` (in `rag_enhancements.py`) into the
-  import flow.
-- Add or swap LLM providers via LangChain (see
-  [Swapping the LLM provider](#swapping-the-llm-provider)).
-
-Planned "v3" (specified but **not yet built**):
-- Multi-user **authentication** with roles (bcrypt, sessions, account lockout).
-- A persistent **analytics database** with real ROI / time-savings reporting.
-- A **REST API** (FastAPI) with token auth and rate limiting for CRM integration.
-- A **feedback loop** (thumbs up/down + corrections feeding the knowledge base).
-- Similarity-based **response caching** with TTL, plus health checks, retries,
-  and alerting.
-
-These reflect a design spec, not implemented features.
-
-## Swapping the LLM provider
-
-This project uses **AWS Bedrock** (Meta Llama 3.3 70B Instruct) by default. Because
-generation goes through LangChain, the provider is isolated to a single object in
-`app.py`:
-
-```python
-aws_model = ChatBedrockConverse(
-    model=config.BEDROCK_MODEL_ID,
-    aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
-    aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY"),
-    temperature=config.LLM_TEMPERATURE,
-    region_name=config.AWS_REGION,
-)
-```
-
-To use a different model, swap that object for any LangChain chat model and keep
-the rest of the chain (`prompt | model | StrOutputParser`) unchanged. For example:
-
-- **Other Bedrock models** &mdash; change `BEDROCK_MODEL_ID` in `.env` (e.g. an
-  Anthropic Claude or Amazon Nova model your account has access to).
-- **OpenAI** &mdash; `pip install langchain-openai`, then
-  `from langchain_openai import ChatOpenAI; model = ChatOpenAI(model="gpt-4o-mini")`.
-- **Anthropic API** &mdash; `pip install langchain-anthropic`, then
-  `from langchain_anthropic import ChatAnthropic`.
-- **Local models** &mdash; use `langchain-ollama` to run an open model on your machine.
-
-The embeddings/retrieval layer is independent of the LLM choice, so swapping
-providers does not require re-indexing.
+*Screenshots: captured with `scripts/screenshots.py --offline` on the sample data, so the answers shown are approved
+answers reused word for word. The app follows the browser's light or dark theme.*
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The bundled Inter font is under the SIL Open Font License.
