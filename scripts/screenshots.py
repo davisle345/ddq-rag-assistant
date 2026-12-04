@@ -71,14 +71,9 @@ def main() -> None:
             page.click(".go")
             page.wait_for_selector(".cards .card", timeout=300_000)
             page.wait_for_timeout(1500)
-            page.screenshot(path=str(OUT / "scanner-results.png"))
-            page.locator(".card details summary").first.click()
+            page.locator(".card details summary").first.click()        # open the first card's evidence
             page.wait_for_timeout(600)
             page.screenshot(path=str(OUT / "scanner-evidence.png"))
-            page.locator(".card details summary").first.click()        # close it again
-            page.click(".segmented label:has-text('All answers')")
-            page.wait_for_timeout(1000)
-            page.screenshot(path=str(OUT / "scanner-all-answers.png"))
             browser.close()
     finally:
         demo.close()
