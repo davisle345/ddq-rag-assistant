@@ -100,11 +100,11 @@ class OfflineWriter:
     MIN_MATCH = 0.60
 
     def write(self, question: str, evidence: list[Hit], mode: str) -> Iterator[str]:
-        best = max(evidence, key=lambda h: h.question_similarity, default=None)
+        best = evidence[0] if evidence else None                  # the engine puts its best match first
         if best is None or best.question_similarity < self.MIN_MATCH:
             yield "NOT FOUND: no approved answer is close enough"
             return
-        yield f"ANSWER: {best.record.answer}\nSOURCES: {evidence.index(best) + 1}"
+        yield f"ANSWER: {best.record.answer}\nSOURCES: 1"
 
 
 class BedrockWriter:

@@ -184,6 +184,10 @@ def create_app(engine: AnswerEngine, log: UsageLog) -> gr.Blocks:
         chat_out = [message, conversation, hero, suggestions, side, sources, documents]
         send.click(ask, [message, conversation], chat_out, show_progress="hidden")
         message.submit(ask, [message, conversation], chat_out, show_progress="hidden")
+        # The chat's trash icon starts over: back to the intro and the suggested questions
+        conversation.clear(lambda: ("", gr.update(value=[], visible=False), gr.update(visible=True),
+                                    gr.update(visible=True), gr.update(visible=False), ui.sources_panel(None),
+                                    gr.update(value=None, visible=False)), None, chat_out, show_progress="hidden")
         for button, (question, _) in zip(prompts, SUGGESTIONS):
             button.click(lambda q=question: q, None, message, show_progress="hidden").then(
                 ask, [message, conversation], chat_out, show_progress="hidden")

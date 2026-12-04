@@ -70,6 +70,13 @@ def test_streaming_yields_text_then_the_answer(kb):
     assert out[-1].text == "Yes, all data is encrypted at rest using AES-256."
 
 
+def test_a_more_specific_question_is_not_answered_by_a_general_one(engine):
+    a = engine.answer("Do you have a SOC 2 Type 2 report?")
+    assert a.status != "reused" and a.confidence == "Low"
+    if a.found:
+        assert "SOC 2 Type 2" in a.warnings
+
+
 def test_reply_parsing():
     r = parse_reply("ANSWER: Yes, we do.\nSOURCES: 2, 1, 2")
     assert r.found and r.text == "Yes, we do." and r.sources == [2, 1]

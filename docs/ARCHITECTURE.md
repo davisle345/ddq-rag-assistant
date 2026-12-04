@@ -81,6 +81,14 @@ document order. It applies the review rules (signatures never filled, dates get 
 as red REVIEW, non-High answers highlighted yellow) and writes a review CSV beside the filled file. Each run gets its
 own folder, and folders older than `EXPORT_RETENTION_DAYS` are deleted at start-up.
 
+## Evaluation (`evaluate.py`)
+
+Leave-one-questionnaire-out: for each Source, `KnowledgeBase.without_source` drops its rows (reusing the vectors
+already computed, so nothing is embedded twice), and each of its questions is asked of the rest. Answers are compared
+with the hidden approved answer by content-word F1. A Yes/No mismatch is always a miss, a short answer contained in a
+longer one counts as a match, and declined questions count as flagged. The run also lists questions the library
+answers in more than one way (`KnowledgeBase.conflicts`). Results go to `generated/evaluation.csv`.
+
 ## UI (`app.py`, `ui.py`)
 
 Gradio Blocks with two views. `ui.py` turns results into HTML (summary chips, review cards, the sources panel) as pure

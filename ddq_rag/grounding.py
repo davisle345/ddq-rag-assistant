@@ -33,6 +33,14 @@ def claims(text: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def missing_terms(question: str, past_question: str) -> list[str]:
+    """Specific terms the question asks about that the matched past question never mentions. "Do you have a SOC 2
+    Type 2 report?" embeds very close to "Do you have a SOC 2 report?", but the Type 1 answer to the second one is
+    not an answer to the first."""
+    haystack = _squash(past_question)
+    return [c for c in claims(question) if _squash(c) not in haystack]
+
+
 def unsupported_claims(answer: str, evidence: list[str]) -> list[str]:
     """Claims in the answer that none of the evidence contains (compared without spaces, case or punctuation)."""
     haystack = _squash(" ".join(evidence))

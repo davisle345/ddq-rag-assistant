@@ -13,6 +13,12 @@ sample questionnaire are all made up.
 | --- | --- |
 | ![Document Scanner start screen](docs/images/scanner-start.png) | ![Chat start screen](docs/images/chat-start.png) |
 
+**Built with:** Python, Gradio, Sentence-Transformers (MiniLM) + BM25, Claude on AWS Bedrock, python-docx, openpyxl,
+pdfplumber, SQLite, pytest. Deployment example with nginx, oauth2-proxy and systemd.
+
+**My part:** I designed and built the work version end to end (search, answering, form filling, UI, accuracy test,
+server and sign-in setup) and wrote this rebuild.
+
 ## Filling a questionnaire
 
 The scanner is the part that saves the most time. Before this tool, someone would dig up old questionnaires, find the
@@ -26,8 +32,10 @@ screen opens on a "Needs attention" list, so the reviewer only looks at the answ
 - answers where the closest past question was only a partial match (highlighted yellow)
 - signature lines, which it never fills in
 
-Every card shows how close the match was, which questionnaire the answer came from and when, and the original past
-question and answer. That way the reviewer can check an answer without going to look for it.
+Every card shows how close the match was, which questionnaire the answer came from and how old it is (anything over a
+year is marked to re-check), and the original past question and answer. That way the reviewer can check an answer
+without going to look for it, and copy it if they want to paste it somewhere else. A review sheet (CSV) with the same
+details downloads alongside the filled file.
 
 ![Document Scanner results](docs/images/scanner-results.png)
 
@@ -106,7 +114,9 @@ the plain question similarity, because that number is the easiest to understand.
 **Not just trusting the prompt.** The prompt tells the model to use only the evidence, not to hedge, and to cite the
 excerpts it used. After it answers, a check looks for every number, percentage and named standard (SOC 2, ISO 27001,
 TLS 1.2 and so on) in the evidence. If one isn't there, the answer drops to Low confidence and the card says what was
-missing.
+missing. The same check runs on the question: "Do you have a SOC 2 Type 2 report?" is a very close match to "Do you
+have a SOC 2 report?", but the answer to the second one (a Type 1 report) doesn't answer the first. When the question
+names something the matched question doesn't, the answer is never reused as-is and is marked Low.
 
 **An offline mode.** If no AWS credentials are found, the app switches to a writer that returns the closest approved
 answer or says nothing matched. It started as a way to let anyone run the demo and to keep the tests off the network.
@@ -129,6 +139,44 @@ is written as REVIEW in red so it can't slip through as a blank.
 **Security.** The app only listens on localhost. The files in `deploy/` put it behind nginx and oauth2-proxy (any OIDC
 provider with MFA), and the signed-in user's email goes into the usage log. AWS access comes from SSO or an instance
 role that can only call one model. Completed questionnaires are deleted after 30 days.
+
+## Testing it on questions it hasn't seen
+
+`python -m ddq_rag.evaluate` runs the same kind of test I used at work. For each questionnaire in the library, it hides
+every answer from that questionnaire, asks its questions again using only the others, and compares each answer with
+the approved one it hid. The comparison is word overlap, not a model, so it is repeatable and on the strict side: a
+correct answer worded very differently counts as a miss. Every question and result goes into
+`generated/evaluation.csv`.
+
+On the sample library in offline mode, the results are modest, and they show why the flags matter:
+
+| | |
+| --- | --- |
+| Questions asked | 80 |
+| Flagged for a person | 61 (76%) |
+| Answered | 19, of which 6 matched the hidden approved answer |
+
+Most questions get flagged because the sample library rarely asks the same thing twice across questionnaires. A real
+library has far more overlap, and the work version answered 83% on the same kind of test. Of the 19 answered, most are
+Medium confidence, which the scanner highlights for a person to check. The misses are the interesting part:
+
+- Without a model to judge relevance, the offline writer will reuse a "privacy policy" answer for an "information
+  security policy" question when the right answer has been hidden. That is the main thing the Claude writer adds:
+  it can say the excerpts don't actually answer the question.
+- Two questionnaires answered "How many people do you employ?" differently (85 and "> 50"). The test flags this as
+  a conflict in the library itself, the same answer drift that motivated the project. The newest answer wins, but
+  someone should pick the right one.
+
+## How it got here
+
+| Version | What it was |
+| --- | --- |
+| v0 to v2 (earlier commits on `main`) | A local proof of concept, then a chat app over a CSV of past answers: FAISS search, Llama 3.3 on Bedrock through LangChain, a template cache, and a scanner that exported questions and answers to a CSV for someone to copy into the form. Its screens are in [`docs/images/before/`](docs/images/before/). |
+| Work version | Filled the original Word, Excel and PDF files, added hybrid search, the fact check, Claude, single sign-on and a usage log, and was used by the team on real client questionnaires. |
+| This rebuild | Written from scratch with the same approach: a smaller codebase, rank fusion instead of hand-weighted scores, an offline mode, a test suite and a held-out evaluation. |
+
+The biggest change from v2 is the output. v2 gave you a list of answers. Every version since gives you back the
+requester's own file, filled in, with only the uncertain answers left to check.
 
 ## What I learned from the work version
 
@@ -165,8 +213,9 @@ your own answers, point `KNOWLEDGE_BASE_PATH` at a CSV with `ID, Question, Respo
 
 Other commands:
 
-- `pip install -r requirements-dev.txt`, then `pytest` runs the 17 tests (search, answer decisions, the fact check, and
-  Word / Excel / PDF filling).
+- `pip install -r requirements-dev.txt`, then `pytest` runs the 22 tests (search, answer decisions, the fact check,
+  Word / Excel / PDF filling, and the evaluation).
+- `python -m ddq_rag.evaluate` runs the held-out test above; add `--writer auto` to use Claude.
 - `python -m ddq_rag.usage` prints a usage report, including the questions the library couldn't answer.
 - `python scripts/screenshots.py --offline` regenerates the screenshots.
 
@@ -190,12 +239,15 @@ end. You'd swap out the CSV, the company settings and the policy list; everythin
 - It only recognises a few layouts. Free-text Word paragraphs, text boxes, content-control checkboxes and dropdowns
   aren't filled in. Excel sheets need a header row. PDFs come back as a Word answer sheet, and scanned PDFs can't be
   read at all.
-- The thresholds were tuned on the sample library. A real library should be checked with a held-out test like the one
-  I ran at work, which isn't in this repo yet.
-- The offline writer can only reuse an answer or decline. It can't combine answers or trim one down to what was asked.
+- The thresholds were tuned by hand on the sample library. Run `python -m ddq_rag.evaluate` on a real library before
+  trusting them.
+- The offline writer can only reuse an answer or decline. It can't combine answers, trim one down to what was asked,
+  or notice that a close match is about something else.
+- The evaluation's word-overlap score undercounts correct answers that are worded differently. I haven't run it with
+  Claude on this rebuild yet.
 - Multi-part questions ("Do you have X? If yes, describe Y") are searched as one question instead of being split.
-- Things I'd add next: the accuracy test, content-control checkboxes, and a button on the review screen that saves a
-  corrected answer back to the library.
+- Things I'd add next: content-control checkboxes, and a button on the review screen that saves a corrected answer
+  back to the library.
 
 The screenshots were taken in offline mode on the sample data, so every answer shown is a past answer reused as is.
 The app also has a light theme that follows your browser setting.

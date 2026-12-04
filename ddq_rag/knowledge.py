@@ -117,10 +117,11 @@ def read_records(path: Path) -> list[Record]:
 class KnowledgeBase:
     """Three indexes over the same records: question vectors, question+answer vectors, and BM25 keywords."""
 
-    def __init__(self, records: list[Record], embedder: Embedder, cache_dir: Path | None = None):
+    def __init__(self, records: list[Record], embedder: Embedder, cache_dir: Path | None = None,
+                 vectors: tuple[np.ndarray, np.ndarray] | None = None):
         self.records = records
         self.embedder = embedder
-        self.question_vectors, self.qa_vectors = self._vectors(cache_dir)
+        self.question_vectors, self.qa_vectors = vectors if vectors is not None else self._vectors(cache_dir)
         self.bm25 = BM25Okapi([tokens(f"{r.question} {r.answer}") for r in records])
         self._by_question: dict[str, list[int]] = {}
         for i, r in enumerate(records):
@@ -137,6 +138,23 @@ class KnowledgeBase:
     def latest_date(self) -> date | None:
         dates = [r.date for r in self.records if r.date]
         return max(dates) if dates else None
+
+    def without_source(self, source: str) -> "KnowledgeBase":
+        """The same library with every record from one questionnaire removed. Reuses the vectors already computed,
+        so the evaluation can hide a questionnaire hundreds of times without embedding anything again."""
+        keep = [i for i, r in enumerate(self.records) if r.source != source]
+        return KnowledgeBase([self.records[i] for i in keep], self.embedder,
+                             vectors=(self.question_vectors[keep], self.qa_vectors[keep]))
+
+    def conflicts(self) -> list[list[Record]]:
+        """Questions asked word for word more than once but answered differently: the "answers drift" problem.
+        The newest answer wins when the tool answers, but a person should decide which one is right."""
+        groups = []
+        for indices in self._by_question.values():
+            answers = {normalise(self.records[i].answer) for i in indices}
+            if len(answers) > 1:
+                groups.append(sorted((self.records[i] for i in indices), key=lambda r: r.sort_key, reverse=True))
+        return groups
 
     def same_question(self, question: str) -> list[Record]:
         """Records whose question is word-for-word this one, newest first."""

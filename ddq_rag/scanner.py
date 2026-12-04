@@ -58,7 +58,8 @@ def _decide(slot: Slot, answer: Answer | None) -> tuple[str, Mark, str, str]:
     if answer is None or not answer.found:
         return "", Mark(review=True), "missing", "No approved answer covers this question"
     if answer.warnings:
-        return answer.text, Mark(highlight=True), "check", f"Not in the source answers: {', '.join(answer.warnings)}"
+        return (answer.text, Mark(highlight=True), "check",
+                f"Check: {', '.join(answer.warnings)} is not covered by the approved answer used")
     if answer.confidence != "High":
         return (answer.text, Mark(highlight=True), "check",
                 "The closest past question is worded differently: check the answer fits")

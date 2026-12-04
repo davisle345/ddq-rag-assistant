@@ -14,7 +14,7 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Iterator
 
-from ddq_rag.grounding import refresh_years, unsupported_claims
+from ddq_rag.grounding import missing_terms, refresh_years, unsupported_claims
 from ddq_rag.knowledge import KnowledgeBase, Record, normalise
 from ddq_rag.llm import Writer, parse_reply, visible_part
 from ddq_rag.retrieval import Hit, search
@@ -23,6 +23,7 @@ REUSE_AT = 0.95
 REWORD_AT = 0.82
 RELEVANT_AT = 0.45
 MAX_EVIDENCE = 5
+NEAR_TIE = 0.05          # past questions this close to the best one count as equally close
 HIGH_AT, MEDIUM_AT = 0.85, 0.70
 
 
@@ -92,8 +93,12 @@ class AnswerEngine:
         hits = search(self.kb, question, k=8, aliases=self.aliases)
         if not hits:
             return Answer(question, "", "not_found", "Low", 0.0)
-        closest = max(hits, key=lambda h: (round(h.question_similarity, 2), h.record.sort_key))
-        if closest.question_similarity >= REUSE_AT:
+        # Closest past question, but let the fused ranking (which includes keywords) break near-ties: "information
+        # security policy" should prefer the record that says "information security" over one that says "privacy".
+        best = max(h.question_similarity for h in hits)
+        closest = next(h for h in hits if h.question_similarity >= best - NEAR_TIE)
+        gaps = missing_terms(question, closest.record.question)          # e.g. asks about "SOC 2 Type 2", match does not
+        if closest.question_similarity >= REUSE_AT and not gaps:
             return self._reuse(question, closest.record, closest.question_similarity)
         if closest.question_similarity < RELEVANT_AT:
             return Answer(question, "", "not_found", "Low", closest.question_similarity, [h.record for h in hits[:2]])
@@ -107,7 +112,8 @@ class AnswerEngine:
             return Answer(question, "", "not_found", "Low", closest.question_similarity, [h.record for h in evidence[:2]])
 
         used = [evidence[n - 1].record for n in reply.sources if 0 < n <= len(evidence)] or [evidence[0].record]
-        warnings = unsupported_claims(reply.text, [h.record.answer for h in evidence])     # before the years refresh
+        # before the years refresh, so a refreshed count is not reported as unsupported
+        warnings = list(dict.fromkeys(gaps + unsupported_claims(reply.text, [h.record.answer for h in evidence])))
         text = self._refresh(reply.text, question)
         return Answer(question, text, "written", _confidence(closest.question_similarity, warnings),
                       closest.question_similarity, used, warnings)
