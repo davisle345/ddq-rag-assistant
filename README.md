@@ -9,9 +9,16 @@ This repo is a smaller version I rebuilt from scratch for my portfolio. It follo
 code or data comes from the company. The company in here (Acme Analytics), its 80 past answers, its policies and the
 sample questionnaire are all made up.
 
-| Document Scanner | Chat |
-| --- | --- |
-| ![Document Scanner start screen](docs/images/scanner-start.png) | ![Chat start screen](docs/images/chat-start.png) |
+<table>
+  <tr>
+    <th width="50%">Chat</th>
+    <th width="50%">Document Scanner</th>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/chat-start.png" alt="Chat start screen" width="100%"></td>
+    <td width="50%"><img src="docs/images/scanner-start.png" alt="Document Scanner start screen" width="100%"></td>
+  </tr>
+</table>
 
 **Built with:** Python, Gradio, Sentence-Transformers (MiniLM) + BM25, Claude on AWS Bedrock, python-docx, openpyxl,
 pdfplumber, SQLite, pytest. Deployment example with nginx, oauth2-proxy and systemd.
