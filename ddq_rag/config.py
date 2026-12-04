@@ -76,7 +76,7 @@ def load_settings() -> Settings:
         founding_year=int(_env("COMPANY_FOUNDING_YEAR", "2010")),
         aliases=_aliases(_env("COMPANY_ALIASES"), short, domain),
         knowledge_base=_path("KNOWLEDGE_BASE_PATH", "data/sample_ddq_knowledge_base.csv"),
-        policies_dir=_path("POLICIES_DIR", "policies"),
+        policies_dir=_path("POLICIES_DIR", "data/policies"),
         output_dir=_path("OUTPUT_DIR", "generated"),
         llm_provider=_env("LLM_PROVIDER", "auto").lower(),
         bedrock_model_id=_env("BEDROCK_MODEL_ID", "us.anthropic.claude-sonnet-5-5"),

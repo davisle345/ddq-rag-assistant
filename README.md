@@ -59,7 +59,9 @@ These numbers are from the work version, not this rebuild.
 
 ## How it works
 
-**Document Scanner.** This is the main workflow. You upload the questionnaire exactly as it was sent and click
+The app opens on Chat for quick one-off questions. The Document Scanner tab is where most of the time is saved.
+
+**Document Scanner.** You upload the questionnaire exactly as it was sent and click
 **Fill questionnaire**. The answers are written into the original Word or Excel file, in the right cells and
 checkboxes. The results open on a "Needs attention" list, so the reviewer only checks:
 
@@ -86,7 +88,7 @@ reviewer can scan the whole questionnaire in one place before downloading it.
   </tr>
 </table>
 
-**Chat.** You ask one question and the answer streams in. A Sources panel shows the approved answers it came from,
+**Chat.** You ask one question (or click a suggested one) and the answer streams in. A Sources panel shows the approved answers it came from,
 the match score and confidence, and any related policy PDFs to download.
 
 <details>
@@ -124,7 +126,7 @@ flowchart LR
 | [`ddq_rag/engine.py`](ddq_rag/engine.py), [`llm.py`](ddq_rag/llm.py), [`grounding.py`](ddq_rag/grounding.py) | Deciding to reuse, write or flag; the prompt and writers; the fact check |
 | [`ddq_rag/forms/`](ddq_rag/forms/), [`scanner.py`](ddq_rag/scanner.py) | Reading and filling Word, Excel and PDF files; the review sheet |
 | [`ddq_rag/evaluate.py`](ddq_rag/evaluate.py), [`tests/`](tests/) | The held-out accuracy test and 22 unit tests |
-| `data/`, `policies/`, `samples/` | The fictional answer library, policy PDFs and sample questionnaire |
+| [`data/`](data/) | The fictional answer library (CSV), its policy PDFs and a sample questionnaire to try |
 | [`deploy/`](deploy/), [`docs/`](docs/ARCHITECTURE.md) | Server setup example and the detailed architecture notes |
 
 ## Design decisions and trade-offs
@@ -166,12 +168,11 @@ I deployed the work version on an EC2 instance so the team could use it from the
 anything locally.
 
 - **Reusing an existing server.** It ran on a Windows Server EC2 instance the company already had, with its owner's
-  agreement, so it added no cost. I looked at a new Linux instance and at putting sign-in on a load balancer, and
-  set both aside for now because of the extra cost and the extra setup to test.
-- **Not disturbing what was already there.** Before installing, I took an EBS snapshot and listed the IIS sites
-  already on the server, then checked the list again afterwards. The app lived in its own folder on its own port. It
-  and the sign-in proxy ran as Windows services under separate low-privilege accounts, at lower CPU priority than
-  the existing workloads, restarting automatically if they stopped.
+  agreement, so it added no cost. A new Linux instance, or sign-in on a load balancer, would have been cleaner, but
+  both cost more and needed more testing.
+- **Not disturbing what was already there.** I took an EBS snapshot first and checked the existing IIS sites before
+  and after. The app and the sign-in proxy ran in their own folder and port, as Windows services under separate
+  low-privilege accounts, at lower CPU priority than the existing workloads, and restarted themselves if they stopped.
 - **No AWS keys anywhere.** The app assumed a dedicated IAM role through the instance profile. That role could only
   call the Claude model on Bedrock and read one S3 prefix. On laptops, developers used AWS SSO profiles.
 - **Data out of git.** The knowledge base and policy PDFs lived in a private, encrypted, versioned S3 bucket, and a
@@ -194,8 +195,8 @@ Completed questionnaires are deleted after 30 days in both setups.
   as a Word answer sheet.
 - Behind the proxy, the app built `http://` download links that browsers blocked. The systemd file sets
   `GRADIO_ROOT_PATH` to fix that.
-- Reviewed answers went back into the library after each questionnaire, and the newest source wins, so each
-  questionnaire made the next one better.
+- A reviewer's fixes only lived in the finished file, so the same gaps came back on the next questionnaire. I started
+  adding reviewed answers back to the library after each one, and the newest source wins when two disagree.
 
 ## Running it
 
@@ -210,8 +211,8 @@ pip install -r requirements.txt       # includes PyTorch, so this takes a few mi
 python app.py                         # http://127.0.0.1:7860
 ```
 
-Upload `samples/Example Capital - Vendor Due Diligence Questionnaire.docx` in Document Scanner, or ask "Do you have a
-SOC 2 report?" in Chat.
+Ask "Do you have a SOC 2 report?" in Chat, or upload
+`data/samples/Example Capital - Vendor Due Diligence Questionnaire.docx` in Document Scanner.
 
 - **Use Claude:** copy `.env.example` to `.env`, run `aws sso login --profile <name>` and set `AWS_PROFILE_NAME`.
 - **Use your own answers:** point `KNOWLEDGE_BASE_PATH` at a CSV with `ID, Question, Response, Source` columns

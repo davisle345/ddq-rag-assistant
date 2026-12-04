@@ -8,20 +8,22 @@ venv/
 .env.*
 !.env.example
 
-# Everything the app writes: filled questionnaires, review sheets, vector cache, usage log
+# Everything the app writes: filled questionnaires, review sheets, vector cache, usage log, evaluation results
 generated/
 .gradio/
 
 # Your own data stays out of git; only the fictional samples are committed
 data/*
 !data/sample_ddq_knowledge_base.csv
-policies/*
-!policies/README.md
-!policies/*-policy.pdf
-!policies/soc2-executive-summary.pdf
-!policies/data-security-overview.pdf
-samples/*
-!samples/Example Capital - Vendor Due Diligence Questionnaire.docx
+!data/policies/
+data/policies/*
+!data/policies/README.md
+!data/policies/*-policy.pdf
+!data/policies/soc2-executive-summary.pdf
+!data/policies/data-security-overview.pdf
+!data/samples/
+data/samples/*
+!data/samples/Example Capital - Vendor Due Diligence Questionnaire.docx
 
 .vscode/
 .idea/

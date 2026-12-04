@@ -2,7 +2,7 @@
 
 When a chat answer touches one of these topics, the matching PDF is offered as a download beside it. The five PDFs
 here are **fictional samples** for Acme Analytics. Replace them with your own using the same names, or edit the mapping
-in [`ddq_rag/policies.py`](../ddq_rag/policies.py). `POLICIES_DIR` in `.env` points the app at another folder.
+in [`ddq_rag/policies.py`](../../ddq_rag/policies.py). `POLICIES_DIR` in `.env` points the app at another folder.
 
 | Topic | File | Sample included |
 | --- | --- | --- |

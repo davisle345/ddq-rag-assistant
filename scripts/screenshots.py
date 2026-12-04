@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "images"
-SAMPLE = ROOT / "samples" / "Example Capital - Vendor Due Diligence Questionnaire.docx"
+SAMPLE = ROOT / "data" / "samples" / "Example Capital - Vendor Due Diligence Questionnaire.docx"
 
 
 def free_port() -> int:
