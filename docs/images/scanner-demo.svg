@@ -43,22 +43,25 @@
     <text x="600" y="160" text-anchor="middle" font-size="13.5" fill="#96a3b8">Upload it as the requester sent it. Every question is answered from approved past</text>
     <text x="600" y="180" text-anchor="middle" font-size="13.5" fill="#96a3b8">answers and written into the same file. Anything uncertain is flagged for you to review.</text>
 
-    <rect x="340" y="204" width="520" height="118" rx="14" fill="#111a2b" stroke="#2a3850" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <!-- 140 px tall with its contents centred, so the space above the icon matches the space below the text -->
+    <rect x="340" y="204" width="520" height="140" rx="14" fill="#111a2b" stroke="#2a3850" stroke-width="1.5" stroke-dasharray="6 5"/>
     <g>
       <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="1;1;0;0;1" keyTimes="0;0.04;0.055;0.95;1"/>
-      <path d="M600 242v-16m-7 7l7-7 7 7M590 248h20" fill="none" stroke="#e6edf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="600" y="274" text-anchor="middle" font-size="14" fill="#e6edf6">Drop File Here</text>
-      <text x="600" y="292" text-anchor="middle" font-size="12" fill="#96a3b8">- or -</text>
-      <text x="600" y="310" text-anchor="middle" font-size="14" fill="#e6edf6">Click to Upload</text>
+      <path d="M600 246v-16m-7 7l7-7 7 7M590 252h20" fill="none" stroke="#e6edf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="600" y="279" text-anchor="middle" font-size="14" fill="#e6edf6">Drop File Here</text>
+      <text x="600" y="297" text-anchor="middle" font-size="12" fill="#96a3b8">- or -</text>
+      <text x="600" y="316" text-anchor="middle" font-size="14" fill="#e6edf6">Click to Upload</text>
     </g>
     <g opacity="0">
       <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.045;0.065;0.95;1"/>
-      <rect x="356" y="242" width="488" height="42" rx="10" fill="#18243a"/>
-      <path d="M372 252h10l5 5v17h-15z" fill="none" stroke="#2f7de1" stroke-width="1.6" stroke-linejoin="round"/>
-      <text x="398" y="268" font-size="13" fill="#e6edf6">Example Capital - Vendor Due Diligence Questionnaire.docx</text>
-      <text x="830" y="268" text-anchor="end" font-size="12" fill="#5b9cf0">36.8 KB</text>
+      <rect x="356" y="253" width="488" height="42" rx="10" fill="#18243a"/>
+      <path d="M372 263h10l5 5v17h-15z" fill="none" stroke="#2f7de1" stroke-width="1.6" stroke-linejoin="round"/>
+      <text x="398" y="279" font-size="13" fill="#e6edf6">Example Capital - Vendor Due Diligence Questionnaire.docx</text>
+      <text x="830" y="279" text-anchor="end" font-size="12" fill="#5b9cf0">36.8 KB</text>
     </g>
 
+    <!-- everything under the upload box moves down with it -->
+    <g transform="translate(0 22)">
     <text x="350" y="350" font-size="12.5" font-weight="600" fill="#96a3b8">Answer style</text>
     <rect x="350" y="362" width="90" height="32" rx="16" fill="#111a2b" stroke="#2cc8b6"/>
     <rect x="364" y="370" width="16" height="16" rx="4" fill="#2cc8b6"/>
@@ -109,6 +112,7 @@
       <text x="600" y="500" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.186;0.243"/>Answered 6 of 16 questions</text>
       <text x="600" y="500" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.243;0.3"/>Answered 14 of 16 questions</text>
       <text x="600" y="500" opacity="0"><animate attributeName="opacity" dur="14s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;0.3;0.357"/>Writing the answers into the document</text>
+    </g>
     </g>
   </g>
 
@@ -303,7 +307,7 @@
   <g opacity="0">
     <animate attributeName="opacity" dur="14s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.06;0.075;0.15;0.17;1"/>
     <animateTransform attributeName="transform" type="translate" dur="14s" repeatCount="indefinite"
-      values="760 640; 760 640; 624 436; 624 436" keyTimes="0;0.07;0.11;1"
+      values="760 660; 760 660; 624 458; 624 458" keyTimes="0;0.07;0.11;1"
       calcMode="spline" keySplines="0 0 1 1; 0.4 0 0.2 1; 0 0 1 1"/>
     <path d="M0 0v18l4.5-4.2 3.2 7 3.1-1.4-3.1-6.9h6.2z" fill="#ffffff" stroke="#0b111d" stroke-width="1.2" stroke-linejoin="round"/>
   </g>
