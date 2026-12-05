@@ -122,6 +122,13 @@ at no added cost.
 - **Scripted, reversible deploys.** PowerShell scripts synced the data from an encrypted S3 bucket, pulled the code,
   restarted the Windows services, checked the app responded, and could roll back to an earlier tag.
 
+<details>
+<summary>Diagram: how it ran at work, from the request to the deploy scripts</summary>
+
+![The work setup: team laptops through the VPN and single sign-on to the app on EC2, which uses Bedrock, S3 and an IAM role, deployed by PowerShell scripts](docs/images/work-deployment.svg)
+
+</details>
+
 [deploy/](deploy/) has the Linux equivalent for this repo (nginx, oauth2-proxy, systemd, a least-privilege IAM
 policy) and a step-by-step guide.
 
