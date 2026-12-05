@@ -4,7 +4,7 @@
 
 Upload a due diligence or security questionnaire and it fills in the file from your company's past approved answers.
 Anything it isn't sure about is flagged for a person to check. At work, the original version of this cut a
-questionnaire from about a full day of work to an hour or two.
+questionnaire from two to three days or more to about a day, with a first draft in under a minute.
 
 I built that original version at my job, where the team used it on real investor and customer questionnaires. This
 repo is a smaller version I rebuilt from scratch for my portfolio. It follows the same approach, but none of the code
@@ -28,24 +28,37 @@ pdfplumber, SQLite, pytest, GitHub Actions.
 **Deployed on:** AWS EC2, with IAM roles, S3, AWS SSO, OIDC single sign-on with MFA, PowerShell deployment scripts
 and Windows services. This repo includes a Linux version of the setup (nginx, oauth2-proxy, systemd).
 
-**My part:** I designed and built the work version end to end (search, answering, form filling, UI, accuracy test)
-and deployed it on EC2 for the team, then wrote this rebuild. The people who answer questionnaires used it day to
-day, and managers reviewed the drafts it produced.
+**My part:** I built the answer library first: about 1,900 approved questions and answers I collected from past
+emails and shared folders of old questionnaires, and from the IT and sales staff and managers who had answered them.
+Then I designed and built the work version end to end (search, answering, form filling, UI, accuracy test),
+deployed it on EC2 for the team, and wrote this rebuild. The people who answer questionnaires used it day to day,
+and managers reviewed the drafts it produced.
 
 ## The problem
 
 Companies that sell data or software to investment firms get sent the same security, privacy and compliance questions
-over and over, each time worded a little differently and in a different file format. At my company the answers
-already existed, but they were scattered across old questionnaires, email threads and people's laptops. Every new
-questionnaire meant hunting for the closest old answer, retyping it into the requester's file, and waiting on a
-manager's review, with answers drifting from one client to the next.
+over and over, each time worded a little differently and in a different file format. At my company, sales passed
+them to the IT team, who filled them in and attached the security policies. The answers already existed. Finding
+them was the slow part:
+
+- Past answers were spread across email threads, Google Drive folders, and files on people's desktops and in their
+  Downloads folders.
+- The same questionnaire often existed in several versions, and it wasn't clear which one had the latest answer.
+- Questions outside one person's area waited on replies from other departments, and managers had to dig through old
+  questionnaires to check each answer.
+- When the person who downloaded a questionnaire got busy, it could sit half-filled for days.
+
+One questionnaire usually took two to three days or more from arriving to being ready to send.
 
 ## Results at work
 
-These are from the work version, which ran on about 1,900 approved answers.
+These are from the work version.
 
-- **First drafts in 15 to 50 seconds**, instead of filling in each question by hand.
-- **About a day of work down to an hour or two** per questionnaire, mostly review (reported by the team, not timed).
+- **Two to three days or more down to about a day** per questionnaire, from arriving to ready to send (reported by
+  the team, not timed). Most of that day is review, plus waiting on other departments for the few flagged questions.
+- **A first draft in 15 to 50 seconds**, so a questionnaire no longer sat half-filled until someone had time for it.
+- **One place to look.** About 1,900 approved answers in one library instead of inboxes, drives and desktops. When
+  two approved answers disagreed, the newest one won.
 - **Short review lists.** One 65-question form came back with 62 answers filled in and 3 flagged: two signatures and
   a date.
 - **Measured accuracy.** I hid each questionnaire's own answers and asked the tool 600 of its past questions. It
