@@ -77,8 +77,9 @@ button.primary, .go { background: linear-gradient(120deg, var(--accent), #2f7de1
 .go { height: 48px; font-size: 1rem !important; }
 .run-status { min-height: 0 !important; color: var(--soft); }
 .steps { list-style: none; counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 0; padding: 0; }
-.steps li { counter-increment: s; display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1px solid var(--line);
+.steps li { counter-increment: s; display: flex; flex-direction: column; gap: 4px; padding: 18px; border: 1px solid var(--line);
   border-radius: 12px; background: var(--panel); font-size: .82rem; line-height: 1.45; color: var(--soft); }
+.steps li span { color: var(--soft) !important; }
 .steps li::before { content: counter(s); width: 22px; height: 22px; margin-bottom: 4px; border-radius: 50%; display: grid;
   place-items: center; font-size: .72rem; font-weight: 700; color: var(--accent); background: var(--panel-2); }
 .steps li { margin: 0 !important; }
