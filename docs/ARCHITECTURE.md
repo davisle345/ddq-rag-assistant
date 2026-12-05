@@ -1,6 +1,6 @@
 # Architecture
 
-The short version, with the diagram, is in the [README](../README.md#architecture). This page covers the details.
+The short version, with the diagram, is in the [README](../README.md#how-it-works). This page covers the details.
 
 ## Data
 
@@ -120,3 +120,13 @@ browser ──HTTPS──> nginx ──> oauth2-proxy (OIDC + MFA, one email dom
 The app trusts the `X-Forwarded-Email` header only because it listens on localhost behind the proxy. The systemd unit
 runs it as an unprivileged user with a read-only file system outside its folder. The IAM policy allows invoking one
 model and nothing else.
+
+## More lessons from the work version
+
+- People thought the tool had frozen while it waited on a PDF conversion before showing anything. PDFs now come back
+  as a Word answer sheet straight away.
+- Behind the proxy, the app built `http://` download links that browsers blocked. The systemd unit sets
+  `GRADIO_ROOT_PATH` to fix that.
+- On the shared Windows server, I took an EBS snapshot first, ran the app and the sign-in proxy as services under
+  separate low-privilege accounts at lower CPU priority than the existing workloads, and checked the existing sites
+  before and after.
