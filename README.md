@@ -181,8 +181,8 @@ Ask "Do you have a SOC 2 report?" in Chat, or upload
 ## Other uses
 
 The same setup fits any team that keeps answering the same questions from approved material, such as cyber
-insurance renewals, HIPAA reviews from healthcare customers, RFPs and IT help desk questions. Only the answer library
-and the company settings change.
+insurance renewals, HIPAA reviews from healthcare customers, IT and HR help desk questions, and customer support
+replies drawn from past resolved tickets and help articles. Only the answer library and the company settings change.
 
 ## History and license
 
