@@ -69,6 +69,7 @@ button.primary, .go { background: linear-gradient(120deg, var(--accent), #2f7de1
 .drop { border: 1.5px dashed color-mix(in srgb, var(--soft) 35%, transparent) !important; border-radius: var(--radius) !important;
   background: var(--panel) !important; }
 .drop:hover { border-color: var(--accent) !important; }
+.drop button .wrap { padding-top: 0 !important; }     /* Gradio pads the top only, which pushed the prompt off-centre */
 .pills .wrap { gap: 8px !important; }
 .pills label { border-radius: 999px !important; border: 1px solid var(--line) !important; background: var(--panel) !important;
   padding: 6px 14px !important; }
