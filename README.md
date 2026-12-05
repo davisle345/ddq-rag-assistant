@@ -2,9 +2,9 @@
 
 [![tests](https://github.com/davisle345/ddq-rag-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/davisle345/ddq-rag-assistant/actions/workflows/tests.yml)
 
-Upload a due diligence or security questionnaire and it fills in the file from your company's past approved answers.
-Anything it isn't sure about is flagged for a person to check. At work, the original version cut turnaround
-from two to three days or more to the same day.
+Upload a due diligence questionnaire (DDQ) or security questionnaire and it fills in the file from your company's
+past approved answers. Anything it isn't sure about is flagged for a person to check. At work, the original version
+cut turnaround from two to three days or more to the same day.
 
 I built that original version at my job, where the team used it on real investor and customer questionnaires. This
 repo is a smaller version I rebuilt from scratch for my portfolio. It follows the same approach, but none of the code
@@ -29,7 +29,7 @@ pdfplumber, SQLite, pytest, GitHub Actions.
 and Windows services. This repo includes a Linux version of the setup (nginx, oauth2-proxy, systemd).
 
 **My part:** I built the answer library first: about 1,900 approved questions and answers I collected from past
-emails and shared folders of old questionnaires, and from the IT and sales staff and managers who had answered them.
+emails, shared folders of old questionnaires, and the IT and sales staff who had answered them before.
 Then I designed and built the work version end to end (search, answering, form filling, UI, accuracy test),
 deployed it on EC2 for the team, and wrote this rebuild. The people who answer questionnaires used it day to day,
 and managers reviewed the drafts it produced.
@@ -52,13 +52,10 @@ One questionnaire usually took two to three days or more from arriving to being 
 
 ## Results at work
 
-These are from the work version.
-
 - **Same-day turnaround, down from two to three days or more.** Most questionnaires now go out the day they
   arrive (reported by the team, not timed). What's left is reviewing the draft and answering the few flagged questions.
-- **A first draft in 15 to 50 seconds**, so a questionnaire no longer sat half-filled until someone had time for it.
-- **One place to look.** About 1,900 approved answers in one library instead of inboxes, drives and desktops. When
-  two approved answers disagreed, the newest one won.
+- **A first draft in 15 to 50 seconds**, so a questionnaire no longer sits half-filled until someone has time for it.
+- **One place to look.** About 1,900 approved answers in one library instead of inboxes, drives and desktops.
 - **Short review lists.** One 65-question form came back with 62 answers filled in and 3 flagged: two signatures and
   a date.
 - **Measured accuracy.** I hid each questionnaire's own answers and asked the tool 600 of its past questions. It
@@ -83,7 +80,7 @@ with its sources beside the answer.
 
 </details>
 
-Both views use the same answer engine:
+Both views use the same retrieval-augmented generation (RAG) engine:
 
 ![How a question is answered: search the approved answers, then reuse, draft or flag](docs/images/how-it-works.svg)
 
@@ -154,7 +151,8 @@ Ask "Do you have a SOC 2 report?" in Chat, or upload
 
 - **Use Claude:** copy `.env.example` to `.env`, run `aws sso login --profile <name>` and set `AWS_PROFILE_NAME`.
 - **Use your own answers:** point `KNOWLEDGE_BASE_PATH` at a CSV with `ID, Question, Response, Source` columns.
-- **Tests:** `pip install -r requirements-dev.txt`, then `pytest`. **Accuracy test:** `python -m ddq_rag.evaluate`.
+- **Tests:** `pip install -r requirements-dev.txt`, then `pytest`.
+- **Accuracy test:** `python -m ddq_rag.evaluate`.
 
 | Folder | What's there |
 | --- | --- |
@@ -173,10 +171,13 @@ Ask "Do you have a SOC 2 report?" in Chat, or upload
 - **Next steps:** content-control checkboxes, a Claude run of the evaluation, and a button that saves a reviewer's
   correction back to the library.
 
+## Other uses
+
 The same setup fits other repeated paperwork with approved answers and a sign-off, such as security reviews in
 sales (SIG, CAIQ), RFPs, insurance renewals and audit evidence requests. Only the CSV and the company settings change.
 
-## License
+## History and license
 
-MIT, see [LICENSE](LICENSE). The bundled Inter font is under the SIL Open Font License. Earlier commits on `main` are
-my first versions (FAISS and Llama 3.3 through LangChain), with screens in [`docs/images/before/`](docs/images/before/).
+Earlier commits on `main` are my first versions (FAISS and Llama 3.3 through LangChain), with screens in
+[`docs/images/before/`](docs/images/before/). The code is MIT licensed, see [LICENSE](LICENSE). The bundled Inter
+font is under the SIL Open Font License.
