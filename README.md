@@ -180,8 +180,9 @@ Ask "Do you have a SOC 2 report?" in Chat, or upload
 
 ## Other uses
 
-The same setup fits other repeated paperwork with approved answers and a sign-off, such as security reviews in
-sales (SIG, CAIQ), RFPs, insurance renewals and audit evidence requests. Only the CSV and the company settings change.
+The same setup fits any team that keeps answering the same questions from approved material, such as cyber
+insurance renewals, HIPAA reviews from healthcare customers, RFPs and IT help desk questions. Only the answer library
+and the company settings change.
 
 ## History and license
 
