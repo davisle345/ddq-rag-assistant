@@ -96,7 +96,7 @@ class Writer(Protocol):
 
 
 class OfflineWriter:
-    label = "Offline (closest approved answer)"
+    label = "Offline mode"                                        # reuses the closest approved answer as is
     MIN_MATCH = 0.60
 
     def write(self, question: str, evidence: list[Hit], mode: str) -> Iterator[str]:

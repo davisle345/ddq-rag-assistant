@@ -75,18 +75,16 @@ def card(item: Item) -> str:
         body = '<div class="card-a missing">No approved answer covers this. Marked REVIEW in the document.</div>'
     facts = []
     if a is not None and item.status not in ("signature", "date"):
-        facts.append(("Question match", f'<b class="pct">{a.match:.0%}</b> similar to the closest past question'))
-        if a.evidence:
-            facts.append(("Source", _source_line(a.evidence[0])))
-    if item.note:
-        facts.append(("Note", escape(item.note)))
-    meta = "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in facts)
+        facts.append(f'<b class="pct">{a.match:.0%}</b> question match')
+        if a.evidence and item.status != "missing":          # a source that didn't answer it would only mislead
+            facts.append(_source_line(a.evidence[0]))
+    meta = f'<div class="meta">{" · ".join(facts)}</div>' if facts else ""
+    note = f'<div class="note">{escape(item.note)}</div>' if item.note and item.status != "missing" else ""
     evidence = _evidence(a.evidence) if a is not None and a.evidence and item.status != "signature" else ""
     copy = _copy_button(item.written) if item.written else ""
     return (f'<article class="card tone-{tone}"><header><span class="where">{where}</span>'
             f'<span class="tags"><span class="badge {tone}">{text}</span>{copy}</span></header>'
-            f'<div class="card-q">{escape(item.slot.question)}</div>{body}'
-            f'{f"<dl>{meta}</dl>" if meta else ""}{evidence}</article>')
+            f'<div class="card-q">{escape(item.slot.question)}</div>{body}{meta}{note}{evidence}</article>')
 
 
 def filter_items(items: list[Item], view: str, query: str = "") -> list[Item]:
@@ -105,15 +103,13 @@ def cards(items: list[Item], view: str, query: str = "") -> str:
 
 
 def summary(result: ScanResult) -> str:
-    total = len(result.items)
     answered = result.count("answered", "check", "date")
-    attention = sum(1 for i in result.items if i.needs_attention)
-    chips = [("total", total, "questions"), ("ok", answered, "answered"),
-             ("warn", result.count("check"), "to double-check"), ("bad", result.count("missing", "signature"), "need a person")]
-    html = "".join(f'<span class="chip {c}"><b>{n}</b> {label}</span>' for c, n, label in chips if n or c == "total")
+    chips = [("ok", answered, "answered"), ("check", result.count("check"), "to double-check"),
+             ("bad", result.count("missing", "signature"), "need a person")]
+    html = "".join(f'<span class="chip {c}"><i></i><b>{n}</b> {label}</span>' for c, n, label in chips if n)
     took = f"{result.seconds:.1f}s" if result.seconds < 10 else f"{result.seconds:.0f}s"
-    return (f'<div class="summary">{html}<span class="took">{result.kind} · {took} · '
-            f'{attention} to review</span></div>')
+    return (f'<div class="summary">{html}<span class="took">{len(result.items)} questions · {result.kind} file · '
+            f'{took}</span></div>')
 
 
 def view_choices(result: ScanResult) -> list[str]:
@@ -134,6 +130,6 @@ def sources_panel(answer: Answer | None) -> str:
         f'<div class="ev"><div class="ev-src">{_source_line(r)}</div>'
         f'<div class="ev-q">{escape(r.question)}</div><div class="ev-a">{escape(r.answer)}</div></div>'
         for r in answer.evidence)
-    return (f'<div class="sources"><h3>Sources</h3><p class="lead">{lead} '
-            f'<span class="pct">{answer.match:.0%}</span> question match · {answer.confidence} confidence</p>'
+    return (f'<div class="sources"><h3>Sources</h3><p class="lead">{lead}</p><div class="meta">'
+            f'<b class="pct">{answer.match:.0%}</b> question match · {answer.confidence} confidence</div>'
             f"{warn}{rows}</div>")

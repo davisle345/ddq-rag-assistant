@@ -29,9 +29,20 @@ SUGGESTIONS = [
     ("What is your data retention policy?", "Privacy"),
 ]
 BOLD, BLUE = "Bold", "Blue text"
-INTRO = ('<div class="intro {cls}"><h1>Fill a whole questionnaire</h1><p>Upload it as the requester sent it. Every '
-         'question is answered from approved past answers, written into the same file, and anything uncertain is '
-         'flagged for review.</p></div>')
+# The same mark is drawn in docs/images/scanner-demo.svg; change both together.
+LOGO = ('<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="mark-fill" x1="0" y1="0" '
+        'x2="1" y2="1"><stop offset="0" stop-color="#2cc8b6"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>'
+        '</defs><rect width="24" height="24" rx="7" fill="url(#mark-fill)"/><path d="M7 12.5l3.3 3.3L17 9" fill="none" '
+        'stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+INTRO = ('<div class="intro {cls}"><h1>Fill a whole <em>questionnaire</em></h1><p>Upload it as the requester sent it. '
+         'Every question is answered from approved past answers and written into the same file. Anything uncertain '
+         'is flagged for you to review.</p></div>')
+STEPS = ('<ol class="steps"><li><b>Upload</b><span>Word, Excel or PDF, exactly as it was sent</span></li>'
+         '<li><b>Fill</b><span>Answers come from the approved library</span></li>'
+         '<li><b>Review</b><span>Check the flagged ones, then download</span></li></ol>')
+HERO = ('<div class="intro center"><h1>Ask the <em>approved-answer</em> library</h1><p>Answers come from '
+        'questionnaires the team has already sent, with the source next to each one.</p></div>')
+HINT = '<p class="hint">Answers are drafted from approved past answers. Check the sources before you send one.</p>'
 THINKING = '<span class="thinking"><i></i><i></i><i></i>Searching approved answers</span>'
 
 
@@ -63,30 +74,29 @@ def page_css() -> str:
 def create_app(engine: AnswerEngine, log: UsageLog) -> gr.Blocks:
     kb = engine.kb
     latest = kb.latest_date.strftime("%b %Y") if kb.latest_date else "n/a"
-    status_line = (f'<div class="status"><span><b>{len(kb):,}</b> approved answers</span><span>latest {latest}</span>'
-                   f'<span class="writer">{escape(engine.writer.label)}</span></div>')
+    status_line = (f'<div class="status"><span>{len(kb):,} approved answers · updated {latest}</span>'
+                   f'<span class="writer"><i></i>{escape(engine.writer.label)}</span></div>')
     theme = gr.themes.Base(primary_hue="teal", neutral_hue="slate", font=[gr.themes.Font("Inter"), "system-ui", "sans-serif"])
 
     with gr.Blocks(title="DDQ RAG Assistant", css=page_css(), theme=theme, fill_width=True) as demo:
         with gr.Row(elem_id="top"):
-            gr.HTML(f'<div class="brand"><span class="mark"></span><span>DDQ <em>RAG</em></span>'
+            gr.HTML(f'<div class="brand">{LOGO}<b>DDQ</b><span class="pill">RAG</span>'
                     f'<small>for {escape(settings.company_short_name)}</small></div>')
             to_chat = gr.Button("Chat", elem_classes=["tab", "on"])
             to_scan = gr.Button("Document Scanner", elem_classes=["tab"])
             gr.HTML(status_line, elem_classes=["status-wrap"])
+            new_chat = gr.Button("+ New chat", elem_classes=["new-chat"])
 
         # ---------------------------------------------------------------- Document Scanner
         with gr.Column(visible=False, elem_id="scan") as scan_view:
             with gr.Row(equal_height=False, elem_classes=["scan-grid"]):
                 with gr.Column(scale=4, min_width=320, elem_classes=["scan-left"]):
-                    intro = gr.HTML(INTRO.format(cls=""))
+                    intro = gr.HTML(INTRO.format(cls="center"))
                     upload = gr.File(file_types=list(SUPPORTED), show_label=False, height=150, elem_classes=["drop"])
                     look = gr.CheckboxGroup([BOLD, BLUE], value=[BOLD], label="Answer style", elem_classes=["pills"])
                     run = gr.Button("Fill questionnaire", variant="primary", elem_classes=["go"])
                     status = gr.Markdown(elem_classes=["run-status"])
-                    steps = gr.HTML('<ol class="steps"><li><b>Upload</b> a Word, Excel or PDF questionnaire</li>'
-                                    '<li><b>Answers</b> come from the approved library, with a match score each</li>'
-                                    '<li><b>Review</b> only the flagged ones, then download the filled file</li></ol>')
+                    steps = gr.HTML(STEPS)
                 with gr.Column(scale=7, visible=False, elem_classes=["scan-right"]) as results:
                     with gr.Row(elem_classes=["downloads"]):
                         get_filled = gr.DownloadButton("Download completed file", variant="primary", elem_classes=["dl"])
@@ -139,19 +149,20 @@ def create_app(engine: AnswerEngine, log: UsageLog) -> gr.Blocks:
 
         # ---------------------------------------------------------------- Chat
         with gr.Column(visible=True, elem_id="chat") as chat_view:
-            with gr.Row(equal_height=False):
+            with gr.Row(equal_height=False, elem_classes=["chat-grid"]):
                 with gr.Column(scale=7, elem_classes=["chat-main"]):
-                    hero = gr.HTML('<div class="intro center"><h1>Ask the approved-answer library</h1>'
-                                   '<p>One question at a time, answered from past questionnaires, with the sources '
-                                   'beside every answer.</p></div>')
-                    conversation = gr.Chatbot(type="messages", visible=False, show_label=False, height="62vh",
+                    hero = gr.HTML(HERO)
+                    conversation = gr.Chatbot(type="messages", visible=False, show_label=False, height="60vh",
                                               show_copy_button=True, elem_classes=["conversation"])
                     with gr.Row(elem_classes=["composer"]):
-                        message = gr.Textbox(placeholder="Ask a due diligence question", show_label=False,
-                                             container=False, scale=9, autofocus=True)
-                        send = gr.Button("Ask", variant="primary", scale=1, min_width=80)
-                    with gr.Row(elem_classes=["suggestions"]) as suggestions:
-                        prompts = [gr.Button(f"{q}", elem_classes=["suggestion"]) for q, _ in SUGGESTIONS]
+                        message = gr.Textbox(placeholder="Ask a due diligence question, e.g. Do you encrypt data "
+                                             "at rest?", show_label=False, container=False, scale=9, autofocus=True)
+                        send = gr.Button("↑", variant="primary", scale=0, min_width=40, elem_classes=["send"])
+                    gr.HTML(HINT)
+                    with gr.Column(elem_classes=["try"]) as suggestions:
+                        gr.HTML('<p class="try-label">Try asking</p>')
+                        with gr.Row(elem_classes=["suggestions"]):
+                            prompts = [gr.Button(q, elem_classes=["suggestion"]) for q, _ in SUGGESTIONS]
                 with gr.Column(scale=4, visible=False, elem_classes=["side"]) as side:
                     sources = gr.HTML(ui.sources_panel(None))
                     documents = gr.File(label="Related policy documents", file_count="multiple", interactive=False,
@@ -184,10 +195,13 @@ def create_app(engine: AnswerEngine, log: UsageLog) -> gr.Blocks:
         chat_out = [message, conversation, hero, suggestions, side, sources, documents]
         send.click(ask, [message, conversation], chat_out, show_progress="hidden")
         message.submit(ask, [message, conversation], chat_out, show_progress="hidden")
-        # The chat's trash icon starts over: back to the intro and the suggested questions
-        conversation.clear(lambda: ("", gr.update(value=[], visible=False), gr.update(visible=True),
-                                    gr.update(visible=True), gr.update(visible=False), ui.sources_panel(None),
-                                    gr.update(value=None, visible=False)), None, chat_out, show_progress="hidden")
+        def start_over():
+            """Back to the intro and the suggested questions."""
+            return ("", gr.update(value=[], visible=False), gr.update(visible=True), gr.update(visible=True),
+                    gr.update(visible=False), ui.sources_panel(None), gr.update(value=None, visible=False))
+
+        conversation.clear(start_over, None, chat_out, show_progress="hidden")       # the chat's own trash icon
+        new_chat.click(start_over, None, chat_out, show_progress="hidden")
         for button, (question, _) in zip(prompts, SUGGESTIONS):
             button.click(lambda q=question: q, None, message, show_progress="hidden").then(
                 ask, [message, conversation], chat_out, show_progress="hidden")
@@ -196,10 +210,11 @@ def create_app(engine: AnswerEngine, log: UsageLog) -> gr.Blocks:
         def show(scan: bool):
             return (gr.update(visible=scan), gr.update(visible=not scan),
                     gr.update(elem_classes=["tab", "on"] if scan else ["tab"]),
-                    gr.update(elem_classes=["tab"] if scan else ["tab", "on"]))
+                    gr.update(elem_classes=["tab"] if scan else ["tab", "on"]), gr.update(visible=not scan))
 
-        to_scan.click(lambda: show(True), None, [scan_view, chat_view, to_scan, to_chat], show_progress="hidden")
-        to_chat.click(lambda: show(False), None, [scan_view, chat_view, to_scan, to_chat], show_progress="hidden")
+        views = [scan_view, chat_view, to_scan, to_chat, new_chat]
+        to_scan.click(lambda: show(True), None, views, show_progress="hidden")
+        to_chat.click(lambda: show(False), None, views, show_progress="hidden")
     return demo
 
 
