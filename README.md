@@ -3,8 +3,8 @@
 [![tests](https://github.com/davisle345/ddq-rag-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/davisle345/ddq-rag-assistant/actions/workflows/tests.yml)
 
 Upload a due diligence or security questionnaire and it fills in the file from your company's past approved answers.
-Anything it isn't sure about is flagged for a person to check. At work, the original version of this gets most
-questionnaires out the day they arrive, instead of two to three days or more later.
+Anything it isn't sure about is flagged for a person to check. At work, the original version cut turnaround
+from two to three days or more to the same day.
 
 I built that original version at my job, where the team used it on real investor and customer questionnaires. This
 repo is a smaller version I rebuilt from scratch for my portfolio. It follows the same approach, but none of the code
@@ -54,7 +54,7 @@ One questionnaire usually took two to three days or more from arriving to being 
 
 These are from the work version.
 
-- **Sent the same day instead of two to three days or more later.** Most questionnaires now go out the day they
+- **Same-day turnaround, down from two to three days or more.** Most questionnaires now go out the day they
   arrive (reported by the team, not timed). What's left is reviewing the draft and answering the few flagged questions.
 - **A first draft in 15 to 50 seconds**, so a questionnaire no longer sat half-filled until someone had time for it.
 - **One place to look.** About 1,900 approved answers in one library instead of inboxes, drives and desktops. When
